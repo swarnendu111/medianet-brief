@@ -1,4 +1,4 @@
-/* Me-Knews: leadership brief prototype configured for Media.net.
+/* Need2Knews: leadership brief prototype configured for Media.net.
    One file, no framework. Routes: #/ home, #/exec, #/story/:id, #/desk, #/data, #/dev */
 (() => {
   'use strict';
@@ -160,7 +160,7 @@
       </div>` : '';
     el.innerHTML = `
       <div class="dp-head"><span class="dp-tag"><i class="ti ti-adjustments"></i>Demo controls</span><button class="small" id="dpClose" aria-label="Hide demo controls"><i class="ti ti-x"></i></button></div>
-      <h2>Me-Knews for Media.net</h2>
+      <h2>Need2Knews for Media.net</h2>
       <p>APM case prototype. 1,000+ articles a day become five checked cards for leaders. This panel is for the walkthrough only, it is not part of the product.</p>
       <details id="dpQrBox" style="margin-top:14px"><summary>Open on your phone</summary><div id="qr"></div><p>Safari: Share, then Add to Home Screen. It opens like an app.</p></details>
       <div class="dp-sec"><div class="dp-label">Interface</div>
@@ -197,7 +197,7 @@
   }
 
   function appFrame(area, inner) {
-    return `<div class="webapp"><header class="apphead"><div class="brand"><img src="/assets/icon.svg" alt="" width="28" height="28"><b>Me-Knews</b><span class="area">${esc(area)}</span></div><div class="ws"><span>${esc(S.data.company.name)} workspace</span><div class="avatar" aria-hidden="true">${area === 'Developer' ? 'DV' : area === 'Comms desk' ? 'CA' : 'ED'}</div></div></header>${inner}</div>`;
+    return `<div class="webapp"><header class="apphead"><div class="brand"><img src="/assets/icon.svg" alt="" width="28" height="28"><b>Need2Knews</b><span class="area">${esc(area)}</span></div><div class="ws"><span>${esc(S.data.company.name)} workspace</span><div class="avatar" aria-hidden="true">${area === 'Developer' ? 'DV' : area === 'Comms desk' ? 'CA' : 'ED'}</div></div></header>${inner}</div>`;
   }
   // ---------- data helpers ----------
   const watchlist = () => store.watchlist || S.data.watchlist;
@@ -330,7 +330,7 @@
 
   // ---------- executive app ----------
   function phoneShell(inner) {
-    return `<section class="phone" aria-label="Me-Knews executive app"><div class="phone-inner">${inner}</div>
+    return `<section class="phone" aria-label="Need2Knews executive app"><div class="phone-inner">${inner}</div>
       <div id="notifBanner" class="notif-banner" role="status" aria-live="polite" hidden></div>
       <div id="bellSheet" class="bell-sheet" role="dialog" aria-label="Notification settings" hidden></div>
       <div class="flagbar" id="flagbar" aria-live="polite">
@@ -347,7 +347,7 @@
     seedUpdates(feed);
     app.innerHTML = phoneShell(`
       <div class="ap-head">
-        <div class="logo"><img src="/assets/icon.svg" alt="" width="26" height="26">Me-Knews</div>
+        <div class="logo"><img src="/assets/icon.svg" alt="" width="26" height="26">Need2Knews</div>
         <div class="row" style="gap:10px;flex-wrap:nowrap">
           <div class="date">${esc(S.data.meta.briefLabel.replace(/ \d{4}$/, ''))}<br>${esc(p.title)}, about ${mins} min</div>
           ${bellButtonHTML()}
@@ -423,7 +423,7 @@
     b.hidden = false;
     clearTimeout(S.bannerTimer); S.bannerTimer = setTimeout(() => { const x = $('#notifBanner'); if (x) x.hidden = true; }, Math.max(0, S.bannerUntil - Date.now()));
     b.innerHTML = `<img src="/assets/icon.svg" alt="" width="34" height="34">
-      <div class="nb-body"><div class="spread" style="flex-wrap:nowrap"><b>Me-Knews</b><span class="nb-time">${esc(t.when)}</span></div>
+      <div class="nb-body"><div class="spread" style="flex-wrap:nowrap"><b>Need2Knews</b><span class="nb-time">${esc(t.when)}</span></div>
       <div class="nb-lead">${esc(t.lead)}</div><div class="nb-latest">Latest: ${esc(t.latest.headline)}</div></div>
       <button class="ghost small nb-x" aria-label="Dismiss"><i class="ti ti-x"></i></button>`;
     b.onclick = e => {
@@ -432,9 +432,9 @@
     };
   }
   const CONNECTORS = [
-    ['outlook', 'ti-mail', 'Outlook', 'The brief arrives as one email at 07:30. New cards update a single "Me-Knews today" email thread instead of sending more mail.'],
-    ['teams', 'ti-brand-teams', 'Microsoft Teams', 'A Me-Knews bot posts the top three cards in your chat with New to me, Knew it and Flag buttons. Later updates edit the same message.'],
-    ['slack', 'ti-brand-slack', 'Slack', 'A direct message from the Me-Knews app with the top three cards and swipe buttons. Later updates edit the same message, never a new one.'],
+    ['outlook', 'ti-mail', 'Outlook', 'The brief arrives as one email at 07:30. New cards update a single "Need2Knews today" email thread instead of sending more mail.'],
+    ['teams', 'ti-brand-teams', 'Microsoft Teams', 'A Need2Knews bot posts the top three cards in your chat with New to me, Knew it and Flag buttons. Later updates edit the same message.'],
+    ['slack', 'ti-brand-slack', 'Slack', 'A direct message from the Need2Knews app with the top three cards and swipe buttons. Later updates edit the same message, never a new one.'],
   ];
   const FLAG_STATUS = { open: ['wait', 'Comms is checking'], checked: ['ok', 'Checked: the card is correct'], corrected: ['fix', 'Corrected: everyone who saw it got a correction'] };
   function renderBellSheet() {
@@ -463,7 +463,7 @@
         <div class="conn-ico"><i class="ti ${ic}"></i></div>
         <div style="flex:1;min-width:0"><div class="spread" style="flex-wrap:nowrap"><b>${name}</b>${conns[k] ? `<button class="small" data-disc="${k}">Disconnect</button>` : `<button class="small primary" data-conn="${k}">Connect</button>`}</div>
           <div class="tiny muted">${desc}</div>
-          ${conns[k] ? `<div class="conn-preview"><span class="pill ok"><i class="ti ti-plug-connected"></i>Connected (demo)</span><div class="tiny" style="margin-top:6px"><b>Me-Knews</b>: ${t ? esc(t.lead) + '. Latest: ' + esc(t.latest.headline) : 'Your brief for today is ready, 5 cards, about 2 minutes.'}</div></div>` : ''}
+          ${conns[k] ? `<div class="conn-preview"><span class="pill ok"><i class="ti ti-plug-connected"></i>Connected (demo)</span><div class="tiny" style="margin-top:6px"><b>Need2Knews</b>: ${t ? esc(t.lead) + '. Latest: ' + esc(t.latest.headline) : 'Your brief for today is ready, 5 cards, about 2 minutes.'}</div></div>` : ''}
         </div></div>`).join('')}
       <p class="tiny muted" style="margin-top:8px">Demo only: no account is linked and nothing is sent.</p>`
     : `
@@ -472,7 +472,7 @@
         <div class="row" style="margin-top:4px"><span class="pill ${cls}">${txt}</span>${f.reason ? `<span class="pill">You said: ${esc(f.reason)}</span>` : ''}</div>
         ${f.reply ? `<div class="tiny muted" style="margin-top:4px">${esc(f.reply)}</div>` : ''}</div>`; }).join('') : '<div class="tiny muted">You have not flagged anything. Swipe a card down to flag it.</div>'}`;
     sh.innerHTML = `
-      <div class="spread"><h3 style="font-size:17px">Your Me-Knews</h3><button class="ghost small" id="bsClose" aria-label="Close"><i class="ti ti-x"></i></button></div>
+      <div class="spread"><h3 style="font-size:17px">Your Need2Knews</h3><button class="ghost small" id="bsClose" aria-label="Close"><i class="ti ti-x"></i></button></div>
       <div class="sheet-tabs" role="tablist">
         <button data-bt="notify" class="${tab === 'notify' ? 'on' : ''}">Notifications</button>
         <button data-bt="connect" class="${tab === 'connect' ? 'on' : ''}">Connect apps</button>
@@ -512,7 +512,7 @@
     setNotif({ updates: [...n.updates, u].slice(-30), bannerClosedAt: null });
     if (notifActive() && 'Notification' in window && Notification.permission === 'granted') {
       const t = notifText();
-      try { new Notification('Me-Knews', { body: `${t.lead}. Latest: ${headline}`, tag: 'daybreak-digest', renotify: false, icon: '/assets/icon-192.png' }); } catch {}
+      try { new Notification('Need2Knews', { body: `${t.lead}. Latest: ${headline}`, tag: 'daybreak-digest', renotify: false, icon: '/assets/icon-192.png' }); } catch {}
     }
     if (currentRoute().name === 'exec') refreshBell();
   }
@@ -1140,7 +1140,7 @@
       ['POST', '/api/classify', 'New, update, repeat or pattern?', { item: { title: 'Criteo shareholders back move to the US ahead of AppLovin offer', summary: '' } }],
     ];
     app.innerHTML = appFrame('Developer', `
-      <div><h1>How Me-Knews works</h1>
+      <div><h1>How Need2Knews works</h1>
       <p class="small muted" style="max-width:760px">Static front end plus seven serverless functions on Vercel. No database: the snapshot lives in the repo, live data is cached at the edge, and demo state (swipes, flags, approvals) stays in the browser.</p></div>
       <div class="panel" style="margin-top:14px"><h3>Pipeline</h3>
         <div class="flow" style="margin-top:10px">

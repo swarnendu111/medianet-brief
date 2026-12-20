@@ -18,4 +18,4 @@ http.createServer(async (req, res) => {
   try { if ((await stat(p)).isDirectory()) p = join(p, 'index.html'); } catch { p = join(root, 'index.html'); }
   try { const data = await readFile(p); res.setHeader('Content-Type', types[extname(p)] || 'application/octet-stream'); res.end(data); }
   catch { res.statusCode = 404; res.end('Not found'); }
-}).listen(process.env.PORT || 3000, () => console.log('Me-Knews dev server on http://localhost:' + (process.env.PORT || 3000)));
+}).listen(process.env.PORT || 3000, () => console.log('Need2Knews dev server on http://localhost:' + (process.env.PORT || 3000)));
