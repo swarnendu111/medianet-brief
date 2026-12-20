@@ -133,6 +133,10 @@
       <div class="dp-sec"><div class="dp-label">Layout</div>
         <div class="dp-seg"><button data-dpmode="swipe" class="${store.mode !== 'list' ? 'on' : ''}">Swipe</button><button data-dpmode="list" class="${store.mode === 'list' ? 'on' : ''}">List</button></div>
       </div>
+      <div class="dp-sec"><div class="dp-label">Presenter tools</div>
+        <div class="row"><button class="small" id="dpTour"><i class="ti ti-route"></i>Guided tour</button><button class="small" id="dpPush"><i class="ti ti-bell-plus"></i>Simulate a new update</button></div>
+        <p>The tour is for the presentation only. "Simulate" shows how the single notification updates in place.</p>
+      </div>
       <div class="dp-sec"><div class="dp-label">Card colours</div>
         <div class="legend"><div><span class="sw" style="background:#2fbf6f"></span>Approved by Comms today</div><div><span class="sw" style="background:#f5b400"></span>Just came up, awaiting approval</div><div><span class="sw" style="background:#9da1ad"></span>Earlier, still unread</div><div><span class="sw" style="background:#e5484d"></span>Correction</div></div>
       </div>
@@ -163,6 +167,14 @@
       </div>`;
     $('#dpClose').addEventListener('click', () => setPanel(false));
     $$('[data-dpgo]', el).forEach(b => b.addEventListener('click', () => { location.hash = '#/' + b.dataset.dpgo; if (innerWidth < 1100) setPanel(false); }));
+    $('#dpTour')?.addEventListener('click', startTour);
+    $('#dpPush')?.addEventListener('click', () => {
+      const pool = [...((S.live && S.live.stories) || []).map(x => x.headline), ...allCards().filter(c => c.status === 'pending').map(c => c.headline), 'Criteo shareholders back the move to the US ahead of the AppLovin vote'];
+      S.pushI = ((S.pushI ?? -1) + 1) % pool.length;
+      if (innerWidth < 1100) setPanel(false);
+      pushUpdate(pool[S.pushI]);
+      toast(notifActive() ? 'New update: the same notification refreshed' : 'Update logged. Notifications are off or paused');
+    });
     $('#dpPersona')?.addEventListener('change', e => { store.persona = e.target.value; save(); S.idx = 0; render(); });
     $$('[data-dpmode]', el).forEach(b => b.addEventListener('click', () => { store.mode = b.dataset.dpmode; save(); render(); }));
     $('#dpReset').addEventListener('click', () => { if (confirm('Clear swipes, flags, corrections, approvals and edits in this browser?')) { localStorage.removeItem(KEY); store = loadStore(); store.panel = 'open'; save(); S.idx = 0; toast('Demo data reset'); render(); } });
@@ -302,6 +314,8 @@
   // ---------- executive app ----------
   function phoneShell(inner) {
     return `<section class="phone" aria-label="Daybreak executive app"><div class="phone-inner">${inner}</div>
+      <div id="notifBanner" class="notif-banner" role="status" aria-live="polite" hidden></div>
+      <div id="bellSheet" class="bell-sheet" role="dialog" aria-label="Notification settings" hidden></div>
       <div class="flagbar" id="flagbar" aria-live="polite">
         <div class="spread"><span class="small"><b>Flagged.</b> Add a reason? Optional.</span><button class="ghost small" id="flagClose" aria-label="Close"><i class="ti ti-x"></i></button></div>
         <div class="chips">${['Late', 'Maybe wrong', 'Unverified', 'Not for my role', 'Not for our company'].map(x => `<button data-reason="${x}">${x}</button>`).join('')}</div>
@@ -316,7 +330,10 @@
     app.innerHTML = phoneShell(`
       <div class="ap-head">
         <div class="logo"><img src="/assets/icon.svg" alt="" width="26" height="26">Daybreak</div>
-        <div class="date">${esc(S.data.meta.briefLabel.replace(/ \d{4}$/, ''))}<br>${esc(p.title)}, about ${mins} min</div>
+        <div class="row" style="gap:10px;flex-wrap:nowrap">
+          <div class="date">${esc(S.data.meta.briefLabel.replace(/ \d{4}$/, ''))}<br>${esc(p.title)}, about ${mins} min</div>
+          ${bellButtonHTML()}
+        </div>
       </div>
       <div class="counts">
         ${feed.corrections.length ? `<span class="pill fix">${feed.corrections.length} correction</span>` : ''}
@@ -331,7 +348,167 @@
       $('#flagbar').classList.remove('show'); toast('Reason sent to the Comms desk');
     }));
     $('#flagClose').addEventListener('click', () => $('#flagbar').classList.remove('show'));
+    seedUpdates(feed);
+    wireBell();
     if (store.mode === 'list') renderList(feed); else renderDeck(feed);
+  }
+
+  // ---------- notifications: one rolling notification, never a stack ----------
+  function notifState() {
+    const n = { on: true, pausedUntil: null, seenAt: null, updates: [], ...(store.notif || {}) };
+    if (n.pausedUntil && n.pausedUntil !== 'manual' && new Date(n.pausedUntil) <= new Date()) { n.pausedUntil = null; n.backFromPause = true; }
+    return n;
+  }
+  function setNotif(patch) { store.notif = { ...notifState(), ...patch }; save(); }
+  function notifActive(n = notifState()) { return n.on && !n.pausedUntil; }
+  function unread(n = notifState()) { return n.updates.filter(u => !n.seenAt || u.at > n.seenAt); }
+  function ago(iso) {
+    const m = Math.max(0, Math.round((Date.now() - new Date(iso).getTime()) / 60000));
+    if (m < 1) return 'just now';
+    if (m < 60) return `${m} min ago`;
+    const h = Math.round(m / 60);
+    if (h < 24) return `${h} hour${h > 1 ? 's' : ''} ago`;
+    const d = Math.round(h / 24); return `${d} day${d > 1 ? 's' : ''} ago`;
+  }
+  function seedUpdates(feed) {
+    const n = notifState();
+    if (n.seeded) return;
+    // Seed with what is waiting right now: corrections and yellow cards, spaced a few minutes apart.
+    const now = Date.now();
+    const items = [...feed.corrections, ...feed.pending].slice(0, 3).reverse();
+    const updates = items.map((c, i) => ({ id: c.id, headline: c.headline, at: new Date(now - (items.length - i) * 4 * 60000).toISOString() }));
+    setNotif({ updates, seeded: true });
+  }
+  function bellButtonHTML() {
+    const n = notifState(); const u = unread(n).length;
+    const icon = !n.on || n.pausedUntil ? 'ti-bell-off' : 'ti-bell';
+    const label = !n.on ? 'Notifications off' : n.pausedUntil ? 'Notifications paused' : `Notifications on${u ? ', ' + u + ' unread' : ''}`;
+    return `<button id="bellBtn" class="bell-btn ${notifActive(n) ? '' : 'muted'}" aria-label="${label}" title="${label}"><i class="ti ${icon}"></i>${notifActive(n) && u ? `<span class="bell-dot">${u}</span>` : ''}</button>`;
+  }
+  function pauseLabel(n) {
+    if (!n.pausedUntil) return '';
+    if (n.pausedUntil === 'manual') return 'Paused until you turn it back on';
+    return 'Paused until ' + new Date(n.pausedUntil).toLocaleDateString([], { weekday: 'short', day: 'numeric', month: 'short' });
+  }
+  function notifText(n = notifState()) {
+    const list = unread(n);
+    if (!list.length) return null;
+    const latest = list.reduce((a, b) => (a.at > b.at ? a : b));
+    const lead = n.backFromPause ? `Welcome back: ${list.length} update${list.length > 1 ? 's' : ''} while you were away` : `${list.length} update${list.length > 1 ? 's' : ''} for you`;
+    return { lead, latest, when: ago(latest.at) };
+  }
+  function renderBanner() {
+    const b = $('#notifBanner'); if (!b) return;
+    const n = notifState(); const t = notifText(n);
+    // Like a phone banner: slides in once per new update, then tucks away. The bell keeps the count.
+    if (!notifActive(n) || !t || n.bannerClosedAt === t.latest.at || S.bannerShownFor === t.latest.at) { b.hidden = true; return; }
+    S.bannerShownFor = t.latest.at;
+    b.hidden = false;
+    clearTimeout(S.bannerTimer); S.bannerTimer = setTimeout(() => { b.hidden = true; }, 6000);
+    b.innerHTML = `<img src="/assets/icon.svg" alt="" width="34" height="34">
+      <div class="nb-body"><div class="spread" style="flex-wrap:nowrap"><b>Daybreak</b><span class="nb-time">${esc(t.when)}</span></div>
+      <div class="nb-lead">${esc(t.lead)}</div><div class="nb-latest">Latest: ${esc(t.latest.headline)}</div></div>
+      <button class="ghost small nb-x" aria-label="Dismiss"><i class="ti ti-x"></i></button>`;
+    b.onclick = e => {
+      if (e.target.closest('.nb-x')) { e.stopPropagation(); setNotif({ bannerClosedAt: t.latest.at }); renderBanner(); return; }
+      setNotif({ seenAt: new Date().toISOString(), backFromPause: false }); S.idx = 0; render();
+    };
+  }
+  function renderBellSheet() {
+    const sh = $('#bellSheet'); if (!sh) return;
+    const n = notifState(); const t = notifText(n);
+    const canOS = 'Notification' in window;
+    sh.innerHTML = `
+      <div class="spread"><h3 style="font-size:17px">Notifications</h3><button class="ghost small" id="bsClose" aria-label="Close"><i class="ti ti-x"></i></button></div>
+      <label class="switch-row"><span><b>One quiet notification</b><br><span class="tiny muted">A single notification that updates itself as new cards arrive. It never stacks or repeats.</span></span>
+        <input type="checkbox" id="bsOn" ${n.on ? 'checked' : ''} role="switch"></label>
+      <div class="bs-preview ${notifActive(n) ? '' : 'off'}">
+        <div class="tiny muted" style="margin-bottom:6px">What it looks like right now</div>
+        ${t ? `<div class="mini-notif"><img src="/assets/icon.svg" alt="" width="22" height="22"><div><b>${esc(t.lead)}</b><div class="tiny muted">Latest ${esc(t.when)}: ${esc(t.latest.headline)}</div></div></div>` : '<div class="tiny muted">Nothing new since you last looked.</div>'}
+      </div>
+      <div class="tiny muted" style="margin:12px 0 6px">Away or on holiday?</div>
+      ${n.pausedUntil ? `<div class="spread"><span class="pill wait"><i class="ti ti-player-pause"></i>${esc(pauseLabel(n))}</span><button class="small" id="bsResume">Resume now</button></div>`
+        : `<div class="row">${[['1', 'For a day'], ['7', 'For a week'], ['manual', 'Until I turn it back on']].map(([v, l]) => `<button class="small" data-pause="${v}" ${n.on ? '' : 'disabled'}>${l}</button>`).join('')}</div>`}
+      <p class="tiny muted" style="margin:10px 0 0">While paused nothing reaches you. Everything waits in the brief, and one summary greets you when you are back.</p>
+      ${canOS ? `<button class="small" id="bsOS" style="margin-top:10px"><i class="ti ti-device-mobile"></i>${Notification.permission === 'granted' ? 'Device notifications allowed' : 'Also show on this device'}</button>` : ''}`;
+    $('#bsClose').onclick = () => { sh.hidden = true; };
+    $('#bsOn').onchange = e => { setNotif({ on: e.target.checked, pausedUntil: null }); refreshBell(); toast(e.target.checked ? 'Notification on' : 'Notification off'); };
+    $$('[data-pause]', sh).forEach(b => b.onclick = () => {
+      const v = b.dataset.pause;
+      setNotif({ pausedUntil: v === 'manual' ? 'manual' : new Date(Date.now() + Number(v) * 86400000).toISOString() });
+      refreshBell(); toast('Paused. Nothing will reach you until then');
+    });
+    $('#bsResume')?.addEventListener('click', () => { setNotif({ pausedUntil: null, backFromPause: unread().length > 0, bannerClosedAt: null }); S.bannerShownFor = null; sh.hidden = true; refreshBell(); });
+    $('#bsOS')?.addEventListener('click', async () => {
+      try { const r = await Notification.requestPermission(); toast(r === 'granted' ? 'Allowed. One notification, replaced in place' : 'Not allowed on this device'); } catch { toast('This browser cannot show notifications'); }
+      renderBellSheet();
+    });
+  }
+  function refreshBell() {
+    const b = $('#bellBtn'); if (b) { b.outerHTML = bellButtonHTML(); wireBell(); }
+    renderBanner();
+    if (!$('#bellSheet')?.hidden) renderBellSheet();
+  }
+  function wireBell() {
+    $('#bellBtn')?.addEventListener('click', e => { e.stopPropagation(); const sh = $('#bellSheet'); sh.hidden = !sh.hidden; if (!sh.hidden) renderBellSheet(); });
+    renderBanner();
+  }
+  // Called when something new arrives (live lane, a correction, or the demo button).
+  function pushUpdate(headline) {
+    const n = notifState();
+    const u = { id: 'u' + Date.now(), headline, at: new Date().toISOString() };
+    setNotif({ updates: [...n.updates, u].slice(-30), bannerClosedAt: null });
+    if (notifActive() && 'Notification' in window && Notification.permission === 'granted') {
+      const t = notifText();
+      try { new Notification('Daybreak', { body: `${t.lead}. Latest: ${headline}`, tag: 'daybreak-digest', renotify: false, icon: '/assets/icon-192.png' }); } catch {}
+    }
+    if (currentRoute().name === 'exec') refreshBell();
+  }
+  setInterval(() => { const sh = $('#bellSheet'); if (sh && !sh.hidden) renderBellSheet(); }, 30000);
+
+  // ---------- guided tour (demo only, started from the demo panel) ----------
+  const TOUR = [
+    ['.ap-head .logo', 'Your morning brief', 'One feed a day, about two minutes. Comms has already checked the green cards.'],
+    ['#bellBtn', 'The bell', 'One quiet notification that updates itself: "3 updates, latest 2 min ago". It never stacks. Turn it off or pause it while you are away.'],
+    ['.counts', 'Today at a glance', 'How many cards are approved, how many just came up and are waiting for Comms, and how many earlier ones you have not seen.'],
+    ['#stage .card:not(.under) .status', 'Card colour and status', 'Green: approved by Comms today. Yellow: just came up from a trusted source, no AI text yet. Grey: happened earlier, still unread. Red: a correction.'],
+    ['#stage .card:not(.under) .meta', 'Labels', 'New, Update (what changed since last time), Pattern (third similar event in a month), Single source and Translated tell you how much to trust and why it is here.'],
+    ['#stage .card:not(.under) .actions', 'Go deeper', '"Story so far" opens the background, a timeline and an ask box with cited answers. "Why this card" shows exactly how it was scored.'],
+    ['.controls', 'Swipe to respond', 'Right: new to me. Left: I already knew. Up: share with a colleague. These never reorder anyone\'s brief; they tell Comms which sources add value.'],
+    ['[data-go="flag"]', 'Flag anything off', 'Swipe down or tap Flag. A reason is optional and never stops you. If Comms finds an error, everyone who saw the card gets a correction.'],
+    ['.hint', 'Then you are done', 'The deck ends with "All caught up". No endless feed.'],
+  ];
+  function startTour() {
+    if (innerWidth < 1100) setPanel(false);
+    store.onboarded = true; store.mode = 'swipe'; save(); S.idx = 0;
+    if (currentRoute().name !== 'exec') location.hash = '#/exec'; else render();
+    setTimeout(() => showTourStep(0), 350);
+  }
+  function endTour() { $('#tour')?.remove(); window.removeEventListener('resize', S.tourResize); document.removeEventListener('keydown', S.tourKey); }
+  function showTourStep(i) {
+    endTour();
+    const steps = TOUR.filter(([sel]) => $(sel));
+    if (!steps.length) return;
+    i = Math.max(0, Math.min(i, steps.length - 1));
+    const [sel, title, text] = steps[i];
+    const el = $(sel); el.scrollIntoView({ block: 'nearest' });
+    const r = el.getBoundingClientRect(); const pad = 6;
+    const wrap = document.createElement('div'); wrap.id = 'tour';
+    const below = r.bottom + 190 < innerHeight;
+    const left = Math.max(10, Math.min(r.left, innerWidth - 330));
+    wrap.innerHTML = `<div class="tour-hole" style="left:${r.left - pad}px;top:${r.top - pad}px;width:${r.width + pad * 2}px;height:${r.height + pad * 2}px"></div>
+      <div class="tour-tip" role="dialog" aria-label="${esc(title)}" style="left:${left}px;${below ? `top:${r.bottom + 14}px` : `bottom:${innerHeight - r.top + 14}px`}">
+        <div class="tiny muted">${i + 1} of ${steps.length}</div><h3 style="margin:4px 0 6px">${esc(title)}</h3><p class="small" style="margin:0">${esc(text)}</p>
+        <div class="spread" style="margin-top:12px"><button class="ghost small" data-t="end">Skip tour</button><div class="row">${i ? '<button class="small" data-t="back">Back</button>' : ''}<button class="small primary" data-t="next">${i === steps.length - 1 ? 'Done' : 'Next'}</button></div></div>
+      </div>`;
+    document.body.appendChild(wrap);
+    wrap.querySelector('[data-t="end"]').onclick = endTour;
+    wrap.querySelector('[data-t="back"]')?.addEventListener('click', () => showTourStep(i - 1));
+    wrap.querySelector('[data-t="next"]').onclick = () => (i === steps.length - 1 ? endTour() : showTourStep(i + 1));
+    wrap.querySelector('[data-t="next"]').focus();
+    S.tourResize = () => showTourStep(i); window.addEventListener('resize', S.tourResize);
+    S.tourKey = e => { if (e.key === 'Escape') endTour(); if (e.key === 'ArrowRight') showTourStep(i + 1); if (e.key === 'ArrowLeft') showTourStep(i - 1); };
+    document.addEventListener('keydown', S.tourKey);
   }
 
   function renderDeck(feed) {
@@ -369,7 +546,7 @@
     stage.appendChild(top);
     wireCardActions(top);
     attachDrag(top);
-    if (!store.onboarded) {
+    if (false) { // first-run overlay replaced by the presenter's guided tour
       const t = document.createElement('div');
       t.className = 'tutorial';
       t.innerHTML = `<span class="pill lime">How it works</span><h2 style="margin-top:10px">Read a card, then swipe it away</h2>
@@ -436,10 +613,10 @@
     return t === 1 ? 'Primary sources (regulators, newsrooms)' : t === 2 ? 'Trade press' : 'Business press';
   }
   function onKey(e) {
-    if (currentRoute().name !== 'exec' || store.mode === 'list') return;
+    if (currentRoute().name !== 'exec' || store.mode === 'list' || $('#tour')) return;
     if (['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement?.tagName)) return;
     const map = { ArrowRight: 'new', ArrowLeft: 'knew', ArrowUp: 'share', ArrowDown: 'flag' };
-    if (map[e.key] && store.onboarded) { e.preventDefault(); go(map[e.key]); }
+    if (map[e.key]) { e.preventDefault(); go(map[e.key]); }
   }
 
   // ---------- story so far ----------
@@ -664,6 +841,7 @@
       $('[data-do="send"]', el)?.addEventListener('click', () => {
         const text = $('textarea', el).value.trim(); if (!text) { toast('Write the correction first'); return; }
         store.corrections.push({ id: Date.now(), cardId: f.cardId, headline: f.headline, text, ts: new Date().toISOString() });
+        pushUpdate('Correction: ' + text);
         f.status = 'corrected'; save(); toast('Correction sent. It now leads the executive feed'); render();
       });
     });
