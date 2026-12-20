@@ -85,7 +85,8 @@
   "group": "Regulators and government",
   "region": "US",
   "paywall": false,
-  "rss": "https://www.ftc.gov/feeds/press-release.xml"
+  "rss": null,
+  "rssNote": "Feed unreachable from the server on 20 Dec 2026 (https://www.ftc.gov/feeds/press-release.xml); covered through GDELT instead"
  },
  {
   "name": "US DOJ Antitrust Division",
@@ -485,7 +486,8 @@
   "group": "Ad tech and media trade",
   "region": "Global",
   "paywall": false,
-  "rss": "https://searchengineland.com/feed"
+  "rss": null,
+  "rssNote": "Feed unreachable from the server on 20 Dec 2026 (https://searchengineland.com/feed); covered through GDELT instead"
  },
  {
   "name": "Search Engine Journal",
@@ -629,7 +631,8 @@
   "group": "India trade and tech",
   "region": "India",
   "paywall": false,
-  "rss": "https://entrackr.com/feed/"
+  "rss": null,
+  "rssNote": "Feed unreachable from the server on 20 Dec 2026 (https://entrackr.com/feed/); covered through GDELT instead"
  },
  {
   "name": "YourStory",
@@ -901,7 +904,8 @@
   "group": "Business press, India",
   "region": "India",
   "paywall": false,
-  "rss": "https://www.financialexpress.com/feed/"
+  "rss": null,
+  "rssNote": "Feed unreachable from the server on 20 Dec 2026 (https://www.financialexpress.com/feed/); covered through GDELT instead"
  },
  {
   "name": "NDTV Profit",

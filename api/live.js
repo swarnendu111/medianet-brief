@@ -19,7 +19,7 @@ async function fetchGdelt() {
   const q = `(${terms.join(' OR ')})`;
   const url = `https://api.gdeltproject.org/api/v2/doc/doc?query=${encodeURIComponent(q)}&mode=artlist&maxrecords=75&timespan=24h&format=json&sort=datedesc`;
   try {
-    const r = await fetchWithTimeout(url, {}, 6000);
+    const r = await fetchWithTimeout(url, {}, 12000);
     if (!r.ok) return { name: 'GDELT', ok: false, status: r.status, items: [], ms: Date.now() - started };
     const d = await r.json().catch(() => ({}));
     const items = (d.articles || []).map(a => ({
