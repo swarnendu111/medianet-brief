@@ -6,14 +6,12 @@ import { fetchFeed } from '../lib/rss.js';
 import { FEEDS } from '../lib/config.js';
 import { matchEntities, scoreItem } from '../lib/match.js';
 import { generate, parseJson } from '../lib/ai.js';
+import { TRIAGE_SYSTEM } from '../lib/triage.js';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 const hash = s => { let h = 2166136261; for (const c of s) { h ^= c.codePointAt(0); h = Math.imul(h, 16777619); } return (h >>> 0).toString(36); };
-const SYSTEM = `You screen news for Media.net's leadership brief. Media.net is an independent sell-side ad tech company (contextual ads, header bidding, an ad exchange), #2 in contextual advertising, with Microsoft Bing and Yahoo as search partners and DSPs such as Criteo, The Trade Desk and Google DV360 as demand.
-A leader should see an item if it is about: Media.net itself; a revenue-critical partner (Microsoft Advertising, Yahoo, Google ad products and policy, top DSPs); a competitor's strategic move (deals, launches, results of ad tech or ad platform firms such as Amazon Ads); binding regulation or court rulings affecting ad tech, privacy, advertising or publishers; or a market shift for publishers and programmatic advertising (AI search traffic, CTV, curation, MFA).
-Score each item 2 = must see, 1 = useful context, 0 = not relevant. Generic how-to articles, opinion pieces without news, agency account moves, consumer tech and unrelated business news are 0.
-Return JSON only: {"r": [[id, score], ...]} covering every id.`;
+const SYSTEM = TRIAGE_SYSTEM;
 
 export default async function handler(req, res) {
   const q = getQuery(req);

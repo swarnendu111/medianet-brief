@@ -73,7 +73,20 @@
     if (S.liveLoading) return; S.liveLoading = true;
     const r = await api('/api/live?limit=20' + (force ? `&t=${Date.now()}` : ''), {}, 30000);
     S.liveLoading = false;
-    S.live = r.ok ? r.data : { error: r.data?.error || `HTTP ${r.status}`, stories: [] };
+    // Keep an AI-triaged result if one already arrived; otherwise take the quick rules result.
+    if (!(S.live && S.live.ai && S.live.ai.used) || force) S.live = r.ok ? r.data : { error: r.data?.error || `HTTP ${r.status}`, stories: [] };
+    rerenderForLive();
+    if (r.ok && !S.aiLoading) {
+      // Second pass: an AI judge reads every recent headline (cached 30 min on the server).
+      S.aiLoading = true;
+      api('/api/live?limit=40&ai=1' + (force ? `&t=${Date.now()}` : ''), {}, 45000).then(a => {
+        S.aiLoading = false;
+        if (a.ok && a.data.ai && a.data.ai.used) { S.live = a.data; rerenderForLive(); }
+        else if (S.live) { S.live.aiNote = a.ok ? 'AI triage unavailable, showing watchlist rules only' : 'AI triage timed out, showing watchlist rules only'; rerenderForLive(); }
+      });
+    }
+  }
+  function rerenderForLive() {
     // Re-render only where it cannot wipe something the person is doing.
     const rt = currentRoute();
     if (rt.name === 'exec' && (store.mode === 'list' || S.idx === 0)) render();
@@ -216,7 +229,7 @@
       id: s.id, status: 'pending', kind: 'New', level: s.level || 5, live: true,
       seenAt: s.date ? fmtTime(s.date) : 'just now',
       headline: s.headline, bullets: ['Publisher headline and link only until Comms approves'],
-      connected: (s.entities || []).join(', '), functions: fn.length ? fn : ['CEO'], entities: ents.map(e => e.id),
+      connected: (s.entities || []).join(', ') || (s.ai === 2 ? 'Flagged as must see by the AI judge' : ''), functions: fn.length ? fn : ['CEO'], entities: ents.map(e => e.id),
       eventType: s.eventType, singleSource: s.singleSource, translatedFrom: s.translated ? s.language : null,
       protected: /Regulation/.test(s.eventType || ''), score: s.score, parts: s.parts,
       sources: [{ name: s.source, title: s.headline, url: s.url, date: s.date, tier: s.tier, open: true }, ...(s.others || []).map(o => ({ name: o.source, title: o.title, url: o.url, tier: 3, open: true }))],
@@ -237,7 +250,8 @@
   function pendingCards() {
     const liveOk = S.live && !S.live.error && (S.live.stories || []).length;
     const r = rules();
-    const fromLive = liveOk ? S.live.stories.filter(s => (s.tier || 3) <= Math.max(r.liveTierMax, 2) || s.score >= 0.6).slice(0, 3).map(liveToCard) : [];
+    const aiOn = liveOk && S.live.ai && S.live.ai.used;
+    const fromLive = liveOk ? S.live.stories.filter(s => aiOn ? s.ai === 2 : ((s.tier || 3) <= Math.max(r.liveTierMax, 2) || s.score >= 0.6)).slice(0, 3).map(liveToCard) : [];
     const snap = allCards().filter(c => c.status === 'pending');
     const list = fromLive.length ? fromLive : snap;
     return list.filter(c => !store.approvals[c.id]);
@@ -817,15 +831,15 @@
     const usingSnap = !stories.length;
     const items = usingSnap ? allCards().filter(c => c.status === 'pending').map(c => ({ id: c.id, headline: c.headline, source: c.sources[0].name, url: c.sources[0].url, date: c.firstSeen, score: scoreCard(c).score, entities: (c.entities || []).map(id => (watchlist().find(w => w.id === id) || {}).name), eventType: c.eventType, singleSource: c.singleSource, sourceCount: c.sources.length, tier: 2, summary: '' })) : stories;
     body.innerHTML = `
-      <div class="spread"><p class="small muted" style="margin:0">Top-tier sources and watchlist matches only. No AI text reaches executives until you approve a draft.</p>
+      <div class="spread"><p class="small muted" style="margin:0">${live && live.ai && live.ai.used ? `An AI judge read all ${esc(live.ai.of)} recent headlines: ${esc(live.ai.mustSee)} must see, ${esc(live.ai.context)} context. Must see comes first.` : 'Watchlist matches only' + (S.aiLoading ? ' while the AI judge reads every headline...' : live && live.aiNote ? ` (${esc(live.aiNote)}).` : '.')} No AI text reaches executives until you approve a draft.</p>
       <div class="row"><button id="refreshLive"><i class="ti ti-refresh"></i>${S.liveLoading ? 'Refreshing...' : 'Refresh live'}</button><button id="loadBatch"><i class="ti ti-download"></i>Load morning batch</button></div></div>
       ${usingSnap ? `<div class="notice" style="margin-top:10px">Showing snapshot items. ${live?.error ? 'Live fetch failed: ' + esc(live.error) + '.' : S.liveLoading ? 'Live fetch running.' : 'No live matches yet.'} On Vercel this lane fills from ${S.sources.filter(s => s.rss).length} RSS feeds and GDELT every 15 minutes.</div>` : `<p class="tiny muted">Generated ${esc(fmtTime(live.generatedAt))}, ${live.counts.feedsOk} of ${live.counts.feedsTried} feeds answered.</p>`}
       <div id="liveList" style="margin-top:10px">${items.map((s, i) => `
         <div class="desk-item" data-i="${i}">
-          <div class="spread"><div class="row"><span class="pill wait">Awaiting approval</span><span class="pill">Score ${esc(s.score)}</span>${s.singleSource ? '<span class="pill">Single source</span>' : `<span class="pill">${esc(s.sourceCount)} sources</span>`}${s.translated ? `<span class="pill">${esc(s.language)}</span>` : ''}<span class="pill">${esc(s.eventType || '')}</span></div>
+          <div class="spread"><div class="row"><span class="pill wait">Awaiting approval</span>${s.ai === 2 ? '<span class="pill accent">AI: must see</span>' : s.ai === 1 ? '<span class="pill">AI: context</span>' : s.ai === 0 ? '<span class="pill">Rules only</span>' : ''}<span class="pill">Score ${esc(s.score)}</span>${s.singleSource ? '<span class="pill">Single source</span>' : `<span class="pill">${esc(s.sourceCount)} sources</span>`}${s.translated ? `<span class="pill">${esc(s.language)}</span>` : ''}<span class="pill">${esc(s.eventType || '')}</span></div>
           <span class="tiny muted">${esc(s.source)}</span></div>
           <div style="font-weight:600;margin-top:8px"><a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.headline)}</a></div>
-          <div class="tiny muted">Matches: ${esc((s.entities || []).join(', '))}</div>
+          <div class="tiny muted">${(s.entities || []).length ? 'Watchlist: ' + esc(s.entities.join(', ')) : 'No watchlist name matched. Picked by the AI judge'}</div>
           <div class="out"></div>
           <div class="row" style="margin-top:8px"><button class="small" data-do="classify"><i class="ti ti-git-compare"></i>New or update?</button><button class="small" data-do="draft"><i class="ti ti-sparkles"></i>Draft card</button></div>
         </div>`).join('')}</div>
@@ -1095,7 +1109,7 @@
     const live = S.live;
     const endpoints = [
       ['GET', '/api/health', 'Which keys are present, AI provider and model', null],
-      ['GET', '/api/live', 'RSS + GDELT, matched, grouped and scored (cached 15 min)', null],
+      ['GET', '/api/live', 'RSS + GDELT, matched, grouped and scored (cached 15 min). Add ai=1 to have the AI judge read every headline (cached 30 min)', null],
       ['GET', '/api/batch', 'NewsData + GNews morning batch (cached 2 hours)', null],
       ['GET', '/api/search?q=Criteo%20AppLovin', 'SerpApi Google News lookup for "Learn more"', null],
       ['POST', '/api/ask', 'Story Q&A, grounded and cited', { question: 'What happens next?', thread: { title: 'Criteo and the AppLovin offer', background: S.data.threads['t-criteo'].background, timeline: S.data.threads['t-criteo'].timeline } }],
