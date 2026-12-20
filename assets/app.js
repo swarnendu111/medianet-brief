@@ -327,6 +327,7 @@
     const key = feed.all.map(c => c.id).join('|') + p.id;
     if (key !== S.deckKey) { S.deckKey = key; if (S.idx > feed.all.length) S.idx = 0; }
     const mins = Math.max(1, Math.round((feed.top.length * 20 + feed.pending.length * 8) / 60));
+    seedUpdates(feed);
     app.innerHTML = phoneShell(`
       <div class="ap-head">
         <div class="logo"><img src="/assets/icon.svg" alt="" width="26" height="26">Daybreak</div>
@@ -348,7 +349,6 @@
       $('#flagbar').classList.remove('show'); toast('Reason sent to the Comms desk');
     }));
     $('#flagClose').addEventListener('click', () => $('#flagbar').classList.remove('show'));
-    seedUpdates(feed);
     wireBell();
     if (store.mode === 'list') renderList(feed); else renderDeck(feed);
   }
