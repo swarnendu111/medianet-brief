@@ -530,7 +530,7 @@
         <div class="metric"><div class="label">Cards in today's pool</div><div class="value">${allCards().filter(c => ['approved', 'pending'].includes(c.status)).length}</div></div>
         <div class="metric"><div class="label">Flags open</div><div class="value">${openFlags}</div></div>
       </div>
-      ${!counts && !S.liveLoading ? `<div class="notice" style="margin-top:12px">Live counts appear once the site runs on Vercel, where the server can reach the news feeds. ${live?.error ? 'Last error: ' + esc(live.error) : ''}</div>` : ''}
+      ${!counts ? `<div class="notice" style="margin-top:12px">${S.liveLoading ? 'Reading the live feeds now, this takes a few seconds.' : 'Live feeds could not be reached just now. ' + (live?.error ? esc(live.error) : '') + ' The snapshot below still works.'}</div>` : ''}
       <div class="subtabs" role="tablist">
         ${[['pool', 'Today\'s pool'], ['live', 'Live lane'], ['flags', `Flags (${openFlags})`], ['report', 'Source report'], ['merged', 'Auto-merged']].map(([k, l]) => `<button role="tab" class="${tab === k ? 'on' : ''}" data-tab="${k}">${l}</button>`).join('')}
       </div>
