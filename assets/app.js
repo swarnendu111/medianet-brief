@@ -148,6 +148,7 @@
       <div class="dp-head"><span class="dp-tag"><i class="ti ti-adjustments"></i>Demo controls</span><button class="small" id="dpClose" aria-label="Hide demo controls"><i class="ti ti-x"></i></button></div>
       <h2>Daybreak for Media.net</h2>
       <p>APM case prototype. 1,000+ articles a day become five checked cards for leaders. This panel is for the walkthrough only, it is not part of the product.</p>
+      <details id="dpQrBox" style="margin-top:14px"><summary>Open on your phone</summary><div id="qr"></div><p>Safari: Share, then Add to Home Screen. It opens like an app.</p></details>
       <div class="dp-sec"><div class="dp-label">Interface</div>
         <div class="dp-ifaces">${IFACES.map(([k, ic, l]) => `<button data-dpgo="${k}" class="${area === k ? 'on' : ''}"><i class="ti ${ic}"></i>${l}</button>`).join('')}</div>
       </div>
@@ -159,11 +160,11 @@
         <li>Comms desk, Flags: issue a correction. Back in the app it leads in red.</li>
         <li>Comms desk, Live lane: draft a card from today's news and approve it.</li>
         <li>Enterprise data: lower Criteo's weight, then check "Why this card".</li></ol></details>
-      <details id="dpQrBox"><summary>Open on your phone</summary><div id="qr"></div><p>Safari: Share, then Add to Home Screen. It opens like an app.</p></details>
       <div class="dp-sec"><div class="dp-label">System</div>
         <div class="dp-status">${h ? `<span class="chip ${h.ai.ready ? 'ok' : 'wait'}">AI ${h.ai.ready ? 'on' : 'fallbacks'}</span>` : '<span class="chip">Static preview</span>'}${live ? `<span class="chip ok">${live.feedsOk} feeds live</span><span class="chip">${live.articles} articles</span>` : `<span class="chip">${S.liveLoading ? 'Loading live news' : 'Snapshot data'}</span>`}</div>
         <p>${esc(S.data.meta.note)}</p>
         <button class="small" id="dpReset" style="margin-top:10px"><i class="ti ti-refresh"></i>Reset demo data</button>
+        <p>Clears what this browser remembers: swipes, flags, corrections, approvals, edits and settings. Use it before presenting.</p>
       </div>`;
     $('#dpClose').addEventListener('click', () => setPanel(false));
     $$('[data-dpgo]', el).forEach(b => b.addEventListener('click', () => { location.hash = '#/' + b.dataset.dpgo; if (innerWidth < 1100) setPanel(false); }));
@@ -296,7 +297,7 @@
       </div>
       <div class="why" hidden>
         <table>
-          <tr><td>Priority level</td><td>${esc(card.level)}: ${esc((S.data.levels.find(l => l.level === card.level) || {}).name || '')}</td></tr>
+          <tr><td>Priority</td><td>${esc(priorityLabel(card.level))}</td></tr>
           <tr><td>Watchlist match</td><td>${sc.entity} (${esc((card.entities || []).map(id => (watchlist().find(w => w.id === id) || {}).name || id).join(', ') || 'none')})</td></tr>
           <tr><td>Event type</td><td>${esc(card.eventType || 'Other')} (${sc.event})</td></tr>
           <tr><td>Source strength</td><td>${sc.source}</td></tr>
@@ -380,7 +381,7 @@
     setNotif({ updates, seeded: true });
   }
   function bellButtonHTML() {
-    const n = notifState(); const u = unread(n).length;
+    const n = notifState(); const u = unread(n).length + store.flags.filter(f => f.persona === persona().id && f.status !== 'open' && !f.readByReader).length;
     const icon = !n.on || n.pausedUntil ? 'ti-bell-off' : 'ti-bell';
     const label = !n.on ? 'Notifications off' : n.pausedUntil ? 'Notifications paused' : `Notifications on${u ? ', ' + u + ' unread' : ''}`;
     return `<button id="bellBtn" class="bell-btn ${notifActive(n) ? '' : 'muted'}" aria-label="${label}" title="${label}"><i class="ti ${icon}"></i>${notifActive(n) && u ? `<span class="bell-dot">${u}</span>` : ''}</button>`;
@@ -401,10 +402,11 @@
     const b = $('#notifBanner'); if (!b) return;
     const n = notifState(); const t = notifText(n);
     // Like a phone banner: slides in once per new update, then tucks away. The bell keeps the count.
-    if (!notifActive(n) || !t || n.bannerClosedAt === t.latest.at || S.bannerShownFor === t.latest.at) { b.hidden = true; return; }
-    S.bannerShownFor = t.latest.at;
+    const stillShowing = S.bannerShownFor === t?.latest.at && Date.now() < (S.bannerUntil || 0);
+    if (!notifActive(n) || !t || n.bannerClosedAt === t.latest.at || (S.bannerShownFor === t.latest.at && !stillShowing)) { b.hidden = true; return; }
+    if (!stillShowing) { S.bannerShownFor = t.latest.at; S.bannerUntil = Date.now() + 6000; }
     b.hidden = false;
-    clearTimeout(S.bannerTimer); S.bannerTimer = setTimeout(() => { b.hidden = true; }, 6000);
+    clearTimeout(S.bannerTimer); S.bannerTimer = setTimeout(() => { const x = $('#notifBanner'); if (x) x.hidden = true; }, Math.max(0, S.bannerUntil - Date.now()));
     b.innerHTML = `<img src="/assets/icon.svg" alt="" width="34" height="34">
       <div class="nb-body"><div class="spread" style="flex-wrap:nowrap"><b>Daybreak</b><span class="nb-time">${esc(t.when)}</span></div>
       <div class="nb-lead">${esc(t.lead)}</div><div class="nb-latest">Latest: ${esc(t.latest.headline)}</div></div>
@@ -414,12 +416,21 @@
       setNotif({ seenAt: new Date().toISOString(), backFromPause: false }); S.idx = 0; render();
     };
   }
+  const CONNECTORS = [
+    ['outlook', 'ti-mail', 'Outlook', 'The brief arrives as one email at 07:30. New cards update a single "Daybreak today" email thread instead of sending more mail.'],
+    ['teams', 'ti-brand-teams', 'Microsoft Teams', 'A Daybreak bot posts the top three cards in your chat with New to me, Knew it and Flag buttons. Later updates edit the same message.'],
+    ['slack', 'ti-brand-slack', 'Slack', 'A direct message from the Daybreak app with the top three cards and swipe buttons. Later updates edit the same message, never a new one.'],
+  ];
+  const FLAG_STATUS = { open: ['wait', 'Comms is checking'], checked: ['ok', 'Checked: the card is correct'], corrected: ['fix', 'Corrected: everyone who saw it got a correction'] };
   function renderBellSheet() {
     const sh = $('#bellSheet'); if (!sh) return;
+    const tab = S.bellTab || 'notify';
     const n = notifState(); const t = notifText(n);
     const canOS = 'Notification' in window;
-    sh.innerHTML = `
-      <div class="spread"><h3 style="font-size:17px">Notifications</h3><button class="ghost small" id="bsClose" aria-label="Close"><i class="ti ti-x"></i></button></div>
+    const conns = store.connectors || {};
+    const myFlags = store.flags.filter(f => f.persona === persona().id).slice().reverse();
+    const answered = myFlags.filter(f => f.status !== 'open' && !f.readByReader).length;
+    const body = tab === 'notify' ? `
       <label class="switch-row"><span><b>One quiet notification</b><br><span class="tiny muted">A single notification that updates itself as new cards arrive. It never stacks or repeats.</span></span>
         <input type="checkbox" id="bsOn" ${n.on ? 'checked' : ''} role="switch"></label>
       <div class="bs-preview ${notifActive(n) ? '' : 'off'}">
@@ -430,9 +441,31 @@
       ${n.pausedUntil ? `<div class="spread"><span class="pill wait"><i class="ti ti-player-pause"></i>${esc(pauseLabel(n))}</span><button class="small" id="bsResume">Resume now</button></div>`
         : `<div class="row">${[['1', 'For a day'], ['7', 'For a week'], ['manual', 'Until I turn it back on']].map(([v, l]) => `<button class="small" data-pause="${v}" ${n.on ? '' : 'disabled'}>${l}</button>`).join('')}</div>`}
       <p class="tiny muted" style="margin:10px 0 0">While paused nothing reaches you. Everything waits in the brief, and one summary greets you when you are back.</p>
-      ${canOS ? `<button class="small" id="bsOS" style="margin-top:10px"><i class="ti ti-device-mobile"></i>${Notification.permission === 'granted' ? 'Device notifications allowed' : 'Also show on this device'}</button>` : ''}`;
+      ${canOS ? `<button class="small" id="bsOS" style="margin-top:10px"><i class="ti ti-device-mobile"></i>${Notification.permission === 'granted' ? 'Device notifications allowed' : 'Also show on this device'}</button>` : ''}`
+    : tab === 'connect' ? `
+      <p class="tiny muted" style="margin:8px 0 10px">Get the brief where you already work. Each one sends the same single update, never a stream.</p>
+      ${CONNECTORS.map(([k, ic, name, desc]) => `<div class="conn-row">
+        <div class="conn-ico"><i class="ti ${ic}"></i></div>
+        <div style="flex:1;min-width:0"><div class="spread" style="flex-wrap:nowrap"><b>${name}</b>${conns[k] ? `<button class="small" data-disc="${k}">Disconnect</button>` : `<button class="small primary" data-conn="${k}">Connect</button>`}</div>
+          <div class="tiny muted">${desc}</div>
+          ${conns[k] ? `<div class="conn-preview"><span class="pill ok"><i class="ti ti-plug-connected"></i>Connected (demo)</span><div class="tiny" style="margin-top:6px"><b>Daybreak</b>: ${t ? esc(t.lead) + '. Latest: ' + esc(t.latest.headline) : 'Your brief for today is ready, 5 cards, about 2 minutes.'}</div></div>` : ''}
+        </div></div>`).join('')}
+      <p class="tiny muted" style="margin-top:8px">Demo only: no account is linked and nothing is sent.</p>`
+    : `
+      <p class="tiny muted" style="margin:8px 0 10px">Cards you flagged and what Comms did about them.</p>
+      ${myFlags.length ? myFlags.map(f => { const [cls, txt] = FLAG_STATUS[f.status] || FLAG_STATUS.open; return `<div class="flag-row"><div class="small" style="font-weight:600">${esc(f.headline)}</div>
+        <div class="row" style="margin-top:4px"><span class="pill ${cls}">${txt}</span>${f.reason ? `<span class="pill">You said: ${esc(f.reason)}</span>` : ''}</div>
+        ${f.reply ? `<div class="tiny muted" style="margin-top:4px">${esc(f.reply)}</div>` : ''}</div>`; }).join('') : '<div class="tiny muted">You have not flagged anything. Swipe a card down to flag it.</div>'}`;
+    sh.innerHTML = `
+      <div class="spread"><h3 style="font-size:17px">Your Daybreak</h3><button class="ghost small" id="bsClose" aria-label="Close"><i class="ti ti-x"></i></button></div>
+      <div class="sheet-tabs" role="tablist">
+        <button data-bt="notify" class="${tab === 'notify' ? 'on' : ''}">Notifications</button>
+        <button data-bt="connect" class="${tab === 'connect' ? 'on' : ''}">Connect apps</button>
+        <button data-bt="flags" class="${tab === 'flags' ? 'on' : ''}">My flags${answered ? ` <span class="bell-dot inline">${answered}</span>` : ''}</button>
+      </div>${body}`;
     $('#bsClose').onclick = () => { sh.hidden = true; };
-    $('#bsOn').onchange = e => { setNotif({ on: e.target.checked, pausedUntil: null }); refreshBell(); toast(e.target.checked ? 'Notification on' : 'Notification off'); };
+    $$('[data-bt]', sh).forEach(b => b.onclick = e => { e.stopPropagation(); S.bellTab = b.dataset.bt; if (b.dataset.bt === 'flags') { store.flags.forEach(f => { if (f.persona === persona().id && f.status !== 'open') f.readByReader = true; }); save(); } renderBellSheet(); refreshBellIcon(); });
+    $('#bsOn') && ($('#bsOn').onchange = e => { setNotif({ on: e.target.checked, pausedUntil: null }); refreshBell(); toast(e.target.checked ? 'Notification on' : 'Notification off'); });
     $$('[data-pause]', sh).forEach(b => b.onclick = () => {
       const v = b.dataset.pause;
       setNotif({ pausedUntil: v === 'manual' ? 'manual' : new Date(Date.now() + Number(v) * 86400000).toISOString() });
@@ -443,14 +476,18 @@
       try { const r = await Notification.requestPermission(); toast(r === 'granted' ? 'Allowed. One notification, replaced in place' : 'Not allowed on this device'); } catch { toast('This browser cannot show notifications'); }
       renderBellSheet();
     });
+    $$('[data-conn]', sh).forEach(b => b.onclick = () => { store.connectors = { ...(store.connectors || {}), [b.dataset.conn]: true }; save(); toast('Connected (demo)'); renderBellSheet(); });
+    $$('[data-disc]', sh).forEach(b => b.onclick = () => { const c = { ...(store.connectors || {}) }; delete c[b.dataset.disc]; store.connectors = c; save(); renderBellSheet(); });
   }
+  function refreshBellIcon() { const b = $('#bellBtn'); if (b) { b.outerHTML = bellButtonHTML(); $('#bellBtn').addEventListener('click', bellClick); } }
   function refreshBell() {
-    const b = $('#bellBtn'); if (b) { b.outerHTML = bellButtonHTML(); wireBell(); }
+    refreshBellIcon();
     renderBanner();
     if (!$('#bellSheet')?.hidden) renderBellSheet();
   }
+  function bellClick(e) { e.stopPropagation(); const sh = $('#bellSheet'); sh.hidden = !sh.hidden; if (!sh.hidden) renderBellSheet(); }
   function wireBell() {
-    $('#bellBtn')?.addEventListener('click', e => { e.stopPropagation(); const sh = $('#bellSheet'); sh.hidden = !sh.hidden; if (!sh.hidden) renderBellSheet(); });
+    $('#bellBtn')?.addEventListener('click', bellClick);
     renderBanner();
   }
   // Called when something new arrives (live lane, a correction, or the demo button).
@@ -469,7 +506,7 @@
   // ---------- guided tour (demo only, started from the demo panel) ----------
   const TOUR = [
     ['.ap-head .logo', 'Your morning brief', 'One feed a day, about two minutes. Comms has already checked the green cards.'],
-    ['#bellBtn', 'The bell', 'One quiet notification that updates itself: "3 updates, latest 2 min ago". It never stacks. Turn it off or pause it while you are away.'],
+    ['#bellBtn', 'The bell', 'One quiet notification that updates itself: "3 updates, latest 2 min ago". It never stacks. Pause it while you are away, connect Outlook, Teams or Slack, and see what Comms did with your flags.'],
     ['.counts', 'Today at a glance', 'How many cards are approved, how many just came up and are waiting for Comms, and how many earlier ones you have not seen.'],
     ['#stage .card:not(.under) .status', 'Card colour and status', 'Green: approved by Comms today. Yellow: just came up from a trusted source, no AI text yet. Grey: happened earlier, still unread. Red: a correction.'],
     ['#stage .card:not(.under) .meta', 'Labels', 'New, Update (what changed since last time), Pattern (third similar event in a month), Single source and Translated tell you how much to trust and why it is here.'],
@@ -594,7 +631,7 @@
     const el = $('#stage .card:not(.under):not(.static)');
     const p = persona();
     const rec = { id: `${Date.now()}-${Math.random().toString(36).slice(2, 6)}`, cardId: card.id, headline: card.headline, dir, persona: p.id, kind: card.kind, level: card.level, group: groupOf(card), ts: new Date().toISOString() };
-    store.swipes.push(rec);
+    store.swipes.push(rec); if (store.swipes.length > 500) store.swipes = store.swipes.slice(-500);
     if (dir === 'flag') { store.flags.push({ ...rec, reason: null, status: 'open' }); S.lastFlagged = rec.id; }
     save();
     if (dir === 'share') { try { if (navigator.share && card.sources?.[0]?.url) navigator.share({ title: card.headline, url: card.sources[0].url }).catch(() => {}); } catch {} toast('Shared with a colleague (demo)'); }
@@ -687,7 +724,11 @@
   }
   function pushAnswer(id, a) { (S.answers[id] = S.answers[id] || []).unshift(a); render(); }
   function answerHTML(a) {
-    return `<div class="answer"><div class="q">${esc(a.q)}</div><div>${esc(a.a).replace(/\[(\d+)\]/g, '<sup>[$1]</sup>')}</div>
+    const cite = x => esc(x).replace(/\[(\d+)\]/g, '<sup>[$1]</sup>');
+    const [fact, ...rest] = String(a.a).split(/\n*\s*Analysis:\s*/);
+    const analysis = rest.join(' ').trim();
+    return `<div class="answer"><div class="q">${esc(a.q)}</div><div>${cite(fact.trim())}</div>
+      ${analysis ? `<div class="analysis"><div class="tiny" style="font-weight:600">Interpretation, not stated in the sources</div>${cite(analysis)}</div>` : ''}
       ${a.refs?.length ? `<div class="refs">${a.refs.map(r => `[${r.n}] ${r.url ? `<a href="${esc(r.url)}" target="_blank" rel="noopener">${esc(r.name)}</a>` : esc(r.name)}`).join('<br>')}</div>` : ''}
       ${a.via ? `<div class="tiny muted" style="margin-top:6px">${esc(a.via)}</div>` : ''}</div>`;
   }
@@ -700,7 +741,7 @@
     const openFlags = store.flags.filter(f => f.status === 'open').length;
     app.innerHTML = appFrame('Comms desk', `
       <div class="spread"><div><h1>Today's brief, ${esc(S.data.meta.briefLabel)}</h1></div>
-      <div class="row"><span class="small muted">Sends 07:30 local per region</span></div></div>
+      <div class="row">${onDutyHTML()}</div></div>
       <div class="grid4" style="margin-top:14px">
         <div class="metric"><div class="label">Articles read from feeds just now</div><div class="value">${counts ? counts.articles.toLocaleString() : (S.liveLoading ? '...' : 'n/a')}</div></div>
         <div class="metric"><div class="label">Watchlist matches, grouped</div><div class="value">${counts ? `${counts.matched} into ${counts.stories}` : (S.liveLoading ? '...' : 'n/a')}</div></div>
@@ -717,15 +758,26 @@
     ({ pool: deskPool, live: deskLive, flags: deskFlags, report: deskReport, merged: deskMerged })[tab](body);
   }
 
+  const DESKS = [['Dubai', 'Asia/Dubai'], ['Mumbai', 'Asia/Kolkata'], ['Zurich', 'Europe/Zurich'], ['New York', 'America/New_York'], ['Los Angeles', 'America/Los_Angeles']];
+  function deskHour(tz) { return Number(new Intl.DateTimeFormat('en-GB', { hour: 'numeric', hourCycle: 'h23', timeZone: tz }).format(new Date())); }
+  function deskTime(tz) { return new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit', timeZone: tz }).format(new Date()); }
+  function onDutyHTML() {
+    const awake = DESKS.filter(([, tz]) => { const h = deskHour(tz); return h >= 6 && h < 22; });
+    return awake.length
+      ? `<span class="pill ok"><i class="ti ti-users-group"></i>Approver on duty: ${awake.map(([n, tz]) => `${n} ${deskTime(tz)}`).join(', ')}</span>`
+      : `<span class="pill wait"><i class="ti ti-clock-hour-4"></i>No desk awake. New items wait in yellow</span>`;
+  }
+  function priorityLabel(level) { const l = (S.data.levels.find(x => x.level === level) || {}).name || ''; return `Priority ${level}: ${l}`; }
   function deskPool(body) {
-    const cards = allCards().filter(c => c.status !== 'earlier');
+    const order = { pending: 0, approved: 1, killed: 2 };
+    const cards = allCards().filter(c => c.status !== 'earlier').sort((a, b) => (order[cardStatus(a)] ?? 1) - (order[cardStatus(b)] ?? 1) || a.level - b.level);
     body.innerHTML = `<div class="spread"><p class="small muted" style="margin:0">Approve, edit or kill. Executives only ever see approved cards as green.</p><button id="approveAll" class="primary"><i class="ti ti-checks"></i>Approve all proposed</button></div>
       <div style="margin-top:10px">${cards.map(c => {
         const st = cardStatus(c); const sc = scoreCard(c);
         return `<div class="desk-item ${st === 'killed' ? 'killed' : ''}" data-id="${esc(c.id)}">
           <div class="spread"><div class="row">
             <span class="pill ${st === 'approved' ? 'ok' : st === 'pending' ? 'wait' : st === 'killed' ? 'fix' : 'old'}">${st === 'approved' ? 'Approved' : st === 'pending' ? 'Awaiting approval' : st === 'killed' ? 'Killed' : st}</span>
-            <span class="pill">Level ${esc(c.level)}</span><span class="pill">${esc(c.kind)}</span>
+            <span class="pill" title="Priority 1 is highest">${esc(priorityLabel(c.level))}</span><span class="pill">${esc(c.kind)}</span>
             ${c.singleSource ? '<span class="pill">Single source</span>' : ''}${c.edited ? '<span class="pill">Edited</span>' : ''}
           </div>
           <div class="row tiny muted">Score ${sc.score}<div class="scorebar"><span style="width:${sc.score * 100}%"></span></div></div></div>
@@ -830,19 +882,22 @@
     const flags = [...store.flags].reverse();
     body.innerHTML = flags.length ? flags.map(f => `
       <div class="desk-item" data-id="${esc(f.id)}">
-        <div class="spread"><div class="row"><span class="pill ${f.status === 'open' ? 'wait' : f.status === 'corrected' ? 'fix' : 'ok'}">${f.status === 'open' ? 'Open' : f.status === 'corrected' ? 'Correction issued' : 'Checked, correct'}</span><span class="pill">${esc(f.reason || 'No reason given')}</span><span class="pill">${esc((personas().find(p => p.id === f.persona) || {}).title || f.persona)}</span></div><span class="tiny muted">${esc(fmtTime(f.ts))}</span></div>
+        <div class="spread"><div class="row"><span class="pill ${f.status === 'open' ? 'wait' : f.status === 'corrected' ? 'fix' : 'ok'}">${f.status === 'open' ? 'Open' : f.status === 'corrected' ? 'Correction issued, reader told' : 'Checked, correct, reader told'}</span><span class="pill">${esc(f.reason || 'No reason given')}</span><span class="pill">${esc((personas().find(p => p.id === f.persona) || {}).title || f.persona)}</span></div><span class="tiny muted">${esc(fmtTime(f.ts))}</span></div>
         <div style="font-weight:600;margin-top:8px">${esc(f.headline)}</div>
         ${f.status === 'open' ? `<div class="row" style="margin-top:8px"><button class="small" data-do="ok"><i class="ti ti-check"></i>Checked, it is correct</button><button class="small" data-do="fix"><i class="ti ti-alert-triangle"></i>Issue correction</button></div><div class="fixbox" hidden style="margin-top:8px"><textarea placeholder="What was wrong, and what is right"></textarea><button class="small primary" style="margin-top:6px" data-do="send">Send correction to everyone who saw it</button></div>` : ''}
       </div>`).join('') : '<div class="panel"><h3>No flags yet</h3><p class="small muted">Open the Executive view and swipe a card down. Flags land here with the reason, if one was given.</p></div>';
     $$('.desk-item', body).forEach(el => {
       const f = store.flags.find(x => x.id === el.dataset.id);
-      $('[data-do="ok"]', el)?.addEventListener('click', () => { f.status = 'checked'; save(); render(); });
+      $('[data-do="ok"]', el)?.addEventListener('click', () => {
+        f.status = 'checked'; f.reply = 'Comms checked the sources and the card stands. Thank you for flagging.'; f.readByReader = false; save();
+        pushUpdate('Comms reviewed your flag: the card is correct'); toast('Reader told: the card is correct'); render();
+      });
       $('[data-do="fix"]', el)?.addEventListener('click', () => { $('.fixbox', el).hidden = false; });
       $('[data-do="send"]', el)?.addEventListener('click', () => {
         const text = $('textarea', el).value.trim(); if (!text) { toast('Write the correction first'); return; }
         store.corrections.push({ id: Date.now(), cardId: f.cardId, headline: f.headline, text, ts: new Date().toISOString() });
         pushUpdate('Correction: ' + text);
-        f.status = 'corrected'; save(); toast('Correction sent. It now leads the executive feed'); render();
+        f.status = 'corrected'; f.reply = 'Correction sent: ' + text; f.readByReader = false; save(); toast('Correction sent. It leads the feed, and the reader who flagged it is told'); render();
       });
     });
   }
@@ -870,11 +925,11 @@
           <p class="tiny muted">Main metric: share of cards that are new to the reader. Trade press and primary sources usually beat wires, which repeat what leaders already saw.</p>
         </div>
       </div>
-      <div class="panel" style="margin-top:14px"><h3>All swipes in this browser</h3>
-        ${store.swipes.length ? `<div class="tablewrap"><table class="t"><tr><th>Time</th><th>Role</th><th>Card</th><th>Swipe</th></tr>${[...store.swipes].reverse().slice(0, 30).map(s => `<tr><td>${esc(fmtTime(s.ts))}</td><td>${esc(s.persona)}</td><td>${esc(s.headline)}</td><td>${esc({ new: 'New to me', knew: 'Knew it', share: 'Shared', flag: 'Flagged' }[s.dir])}</td></tr>`).join('')}</table></div>` : '<p class="small muted">None yet. Swipe through the Executive view.</p>'}
-        <button class="small" id="resetDemo" style="margin-top:10px"><i class="ti ti-trash"></i>Reset this browser's demo data</button>
+      <div class="panel" style="margin-top:14px"><h3>Reader response by card</h3>
+        <p class="tiny muted" style="margin:4px 0 0">Counts, not a running log. Each card gets one row however many people swipe it.</p>
+        ${store.swipes.length ? (() => { const by = {}; store.swipes.forEach(s => { const r = by[s.cardId] = by[s.cardId] || { h: s.headline, new: 0, knew: 0, share: 0, flag: 0 }; r[s.dir]++; });
+          return `<div class="tablewrap" style="margin-top:8px"><table class="t"><tr><th>Card</th><th>New to me</th><th>Knew it</th><th>Shared</th><th>Flagged</th></tr>${Object.values(by).map(r => `<tr><td>${esc(r.h)}</td><td>${r.new}</td><td>${r.knew}</td><td>${r.share}</td><td>${r.flag}</td></tr>`).join('')}</table></div>`; })() : '<p class="small muted">None yet. Swipe through the Executive app.</p>'}
       </div>`;
-    $('#resetDemo').addEventListener('click', () => { if (confirm('Clear swipes, flags, corrections, approvals and edits in this browser?')) { localStorage.removeItem(KEY); store = loadStore(); S.idx = 0; toast('Demo data reset'); render(); } });
   }
 
   function deskMerged(body) {
@@ -1018,6 +1073,8 @@
         <div class="small"><span class="pill old"><i class="ti ti-lock"></i>Locked</span> Watchlist match required</div>
         <div class="small"><span class="pill old"><i class="ti ti-lock"></i>Locked</span> No AI text until a human approves</div>
         <label class="small">Highest source tier allowed<select id="rTier" style="max-width:160px">${[1, 2, 3].map(n => `<option value="${n}" ${r.liveTierMax === n ? 'selected' : ''}>Tier ${n}</option>`).join('')}</select></label>
+        <h3>Approval rota</h3><p class="tiny muted" style="margin:0">Whichever regional Comms desk is awake approves. If none is, items stay yellow until one is.</p>
+        <div class="small">${DESKS.map(([n, tz]) => `${n} (${deskTime(tz)})`).join(', ')}</div>
         <h3>Protected categories</h3><p class="tiny muted" style="margin:0">Always alert the on-call analyst. Feedback can never hide them.</p>
         ${[['protectedBadPress', 'Bad press naming Media.net'], ['protectedRegulatory', 'Regulatory action'], ['protectedPartner', 'Partner contract or policy changes']].map(([k, l]) => `<label class="small row"><input type="checkbox" data-r="${k}" ${r[k] ? 'checked' : ''} style="width:auto"> ${l}</label>`).join('')}
       </div></div>

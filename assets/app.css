@@ -249,3 +249,14 @@ pre.json { font-family: var(--mono); background: #15151b; color: #dfe3ff; border
 #tour { position: fixed; inset: 0; z-index: 80; }
 .tour-hole { position: fixed; border-radius: 14px; box-shadow: 0 0 0 9999px rgba(10,10,14,.62); outline: 2px solid var(--lime); transition: all .25s ease; pointer-events: none; }
 .tour-tip { position: fixed; width: 320px; max-width: calc(100vw - 20px); background: #fff; border-radius: 18px; padding: 14px 16px; box-shadow: 0 18px 40px rgba(0,0,0,.3); }
+
+.notif-banner[hidden], .bell-sheet[hidden] { display: none !important; }
+.sheet-tabs { display: flex; gap: 4px; background: #eef0f5; padding: 3px; border-radius: 999px; margin-top: 10px; }
+.sheet-tabs button { flex: 1; border: 0; background: transparent; font-size: 12px; padding: 5px 6px; justify-content: center; }
+.sheet-tabs button.on { background: #fff; box-shadow: 0 1px 3px rgba(16,16,20,.1); }
+.bell-dot.inline { position: static; display: inline-grid; border: 0; min-width: 16px; height: 16px; font-size: 10px; }
+.conn-row { display: flex; gap: 10px; padding: 10px 0; border-top: 1px solid var(--line); }
+.conn-ico { width: 34px; height: 34px; border-radius: 10px; background: #eef0f5; display: grid; place-items: center; flex: none; font-size: 19px; }
+.conn-preview { margin-top: 6px; background: #f4f5f9; border-radius: 10px; padding: 8px 10px; }
+.flag-row { padding: 10px 0; border-top: 1px solid var(--line); }
+.analysis { margin-top: 8px; background: #fff7e0; border-left: 3px solid var(--wait-dot); border-radius: 8px; padding: 8px 10px; font-size: 13px; }
