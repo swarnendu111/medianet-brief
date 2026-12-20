@@ -56,7 +56,8 @@ export default async function handler(req, res) {
   // GNews rule: a GNews-only story needs a matching story from another source before it can become a card.
   const gItems = gn.items.filter(i => matchEntities(`${i.title} ${i.summary}`).length).map(i => {
     const ents = new Set(matchEntities(`${i.title} ${i.summary}`).map(e => e.name));
-    const corroboratedBy = nd.items.find(n => n.source !== i.source && (similar(n.title, i.title) >= 0.2 || matchEntities(`${n.title} ${n.summary}`).filter(e => ents.has(e.name)).length >= 2));
+    // Any other outlet counts, whether it came from NewsData or from GNews itself.
+    const corroboratedBy = [...nd.items, ...gn.items].find(n => n.source && n.source !== i.source && (similar(n.title, i.title) >= 0.2 || matchEntities(`${n.title} ${n.summary}`).filter(e => ents.has(e.name)).length >= 2));
     return { ...i, ...scoreItem(i, 1), corroborated: !!corroboratedBy, corroboratedBy: corroboratedBy ? corroboratedBy.source : null };
   });
   send(res, 200, {

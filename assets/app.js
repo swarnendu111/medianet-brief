@@ -636,7 +636,7 @@
   }
   async function loadBatch() {
     $('#batchOut').innerHTML = '<p class="small muted">Loading NewsData and GNews (cached for 2 hours to save free credits)...</p>';
-    const r = await api('/api/batch?v=2', {}, 30000);
+    const r = await api('/api/batch?v=3', {}, 30000);
     S.batch = r.ok ? r.data : { error: r.data?.error || r.status };
     renderBatch();
   }
