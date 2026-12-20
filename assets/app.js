@@ -75,10 +75,11 @@
     S.liveLoading = false;
     // Keep an AI-triaged result if one already arrived; otherwise take the quick rules result.
     if (!(S.live && S.live.ai && S.live.ai.used) || force) S.live = r.ok ? r.data : { error: r.data?.error || `HTTP ${r.status}`, stories: [] };
+    const needAI = r.ok && !S.aiLoading && !(S.live && S.live.ai && S.live.ai.used && !force);
+    if (needAI) S.aiLoading = true;
     rerenderForLive();
-    if (r.ok && !S.aiLoading) {
+    if (needAI) {
       // Second pass: an AI judge reads every recent headline (cached 30 min on the server).
-      S.aiLoading = true;
       api('/api/live?limit=40&ai=1' + (force ? `&t=${Date.now()}` : ''), {}, 45000).then(a => {
         S.aiLoading = false;
         if (a.ok && a.data.ai && a.data.ai.used) { S.live = a.data; rerenderForLive(); }
@@ -758,7 +759,7 @@
       <div class="row">${onDutyHTML()}</div></div>
       <div class="grid4" style="margin-top:14px">
         <div class="metric"><div class="label">Articles read from feeds just now</div><div class="value">${counts ? counts.articles.toLocaleString() : (S.liveLoading ? '...' : 'n/a')}</div></div>
-        <div class="metric"><div class="label">Watchlist matches, grouped</div><div class="value">${counts ? `${counts.matched} into ${counts.stories}` : (S.liveLoading ? '...' : 'n/a')}</div></div>
+        <div class="metric"><div class="label">${live && live.ai && live.ai.used ? 'AI judged relevant, grouped' : 'Watchlist matches, grouped'}</div><div class="value">${counts ? `${counts.matched} into ${counts.stories}` : (S.liveLoading ? '...' : 'n/a')}</div></div>
         <div class="metric"><div class="label">Cards in today's pool</div><div class="value">${allCards().filter(c => ['approved', 'pending'].includes(c.status)).length}</div></div>
         <div class="metric"><div class="label">Flags open</div><div class="value">${openFlags}</div></div>
       </div>
@@ -836,7 +837,7 @@
       ${usingSnap ? `<div class="notice" style="margin-top:10px">Showing snapshot items. ${live?.error ? 'Live fetch failed: ' + esc(live.error) + '.' : S.liveLoading ? 'Live fetch running.' : 'No live matches yet.'} On Vercel this lane fills from ${S.sources.filter(s => s.rss).length} RSS feeds and GDELT every 15 minutes.</div>` : `<p class="tiny muted">Generated ${esc(fmtTime(live.generatedAt))}, ${live.counts.feedsOk} of ${live.counts.feedsTried} feeds answered.</p>`}
       <div id="liveList" style="margin-top:10px">${items.map((s, i) => `
         <div class="desk-item" data-i="${i}">
-          <div class="spread"><div class="row"><span class="pill wait">Awaiting approval</span>${s.ai === 2 ? '<span class="pill accent">AI: must see</span>' : s.ai === 1 ? '<span class="pill">AI: context</span>' : s.ai === 0 ? '<span class="pill">Rules only</span>' : ''}<span class="pill">Score ${esc(s.score)}</span>${s.singleSource ? '<span class="pill">Single source</span>' : `<span class="pill">${esc(s.sourceCount)} sources</span>`}${s.translated ? `<span class="pill">${esc(s.language)}</span>` : ''}<span class="pill">${esc(s.eventType || '')}</span></div>
+          <div class="spread"><div class="row"><span class="pill wait">Awaiting approval</span>${s.ai === 2 ? '<span class="pill accent">AI: must see</span>' : s.ai === 1 ? '<span class="pill">AI: context</span>' : s.ai === 0 ? '<span class="pill">Rules only</span>' : ''}<span class="pill" title="Watchlist rule score, kept for comparison">Rule score ${esc(s.score)}</span>${s.singleSource ? '<span class="pill">Single source</span>' : `<span class="pill">${esc(s.sourceCount)} sources</span>`}${s.translated ? `<span class="pill">${esc(s.language)}</span>` : ''}<span class="pill">${esc(s.eventType || '')}</span></div>
           <span class="tiny muted">${esc(s.source)}</span></div>
           <div style="font-weight:600;margin-top:8px"><a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.headline)}</a></div>
           <div class="tiny muted">${(s.entities || []).length ? 'Watchlist: ' + esc(s.entities.join(', ')) : 'No watchlist name matched. Picked by the AI judge'}</div>
