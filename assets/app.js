@@ -61,7 +61,7 @@
     window.addEventListener('hashchange', render);
     document.addEventListener('keydown', onKey);
     render();
-    api('/api/health', {}, 8000).then(r => { if (r.ok) { S.health = r.data; const rt = currentRoute(); if (rt.name === 'dev' && !busyNow()) render(); else renderDemo(rt); } });
+    api('/api/health', {}, 8000).then(r => { if (r.ok) { S.health = r.data; const rt = currentRoute(); if (['dev', 'story'].includes(rt.name) && !busyNow()) render(); else renderDemo(rt); } });
     loadLive(false);
   }
 

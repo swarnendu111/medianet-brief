@@ -35,7 +35,9 @@ export default async function handler(req, res) {
   const prompt = `Story: ${clip(thread.title, 200)}\nBackground: ${clip(thread.background, 600)}\n\nSources:\n${context}\n\nQuestion: ${question}`;
   try {
     const out = await generate({ system: SYSTEM, prompt, maxTokens: 400 });
-    send(res, 200, { answer: out.text.trim(), refs: refs.map((r, i) => ({ n: i + 1, name: r.name, url: r.url })), provider: out.provider, model: out.model, web });
+    const answer = out.text.trim();
+    const cited = new Set([...answer.matchAll(/\[(\d+)\]/g)].map(m => Number(m[1])));
+    send(res, 200, { answer, refs: refs.map((r, i) => ({ n: i + 1, name: r.name, url: r.url })).filter(r => cited.has(r.n)), provider: out.provider, model: out.model, web });
   } catch (e) {
     send(res, 200, { fallback: true, reason: e.message });
   }
