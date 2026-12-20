@@ -4,7 +4,7 @@
   "client": "Media.net",
   "briefDate": "2026-12-18",
   "briefLabel": "Friday 18 December 2026",
-  "note": "Snapshot built from real, public articles published up to 18 December 2026. Cards were written and checked by Claude before deployment. Live lanes refresh from RSS, GDELT, NewsData and GNews once API keys are added."
+  "note": "Approved cards are a snapshot built from real, public articles up to 18 December 2026, written and checked by Claude before deployment. Yellow cards and the Comms desk live lane come from today's RSS feeds, GDELT, NewsData and GNews."
  },
  "company": {
   "name": "Media.net",
