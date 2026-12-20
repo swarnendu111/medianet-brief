@@ -2,7 +2,7 @@
 
 Prototype for the Media.net APM case study, topic 2: turning 1,000+ daily news articles into a short, trustworthy brief for executives.
 
-Live site: add the Vercel URL here after deploying.
+Live site: https://medianet-brief.vercel.app
 
 ## What's inside
 
