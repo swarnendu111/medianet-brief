@@ -61,8 +61,12 @@
     window.addEventListener('hashchange', render);
     document.addEventListener('keydown', onKey);
     render();
-    api('/api/health', {}, 8000).then(r => { if (r.ok) { S.health = r.data; if (['home', 'dev'].includes(currentRoute().name)) render(); } });
+    api('/api/health', {}, 8000).then(r => { if (r.ok) { S.health = r.data; const rt = currentRoute(); if (rt.name === 'dev' && !busyNow()) render(); else renderDemo(rt); } });
     loadLive(false);
+  }
+
+  function busyNow() {
+    return ['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement?.tagName) || $$('pre.json:not([hidden])').length > 0 || $$('.editor:not([hidden]) input').length > 0;
   }
 
   async function loadLive(force) {
@@ -70,8 +74,11 @@
     const r = await api('/api/live?limit=20' + (force ? `&t=${Date.now()}` : ''), {}, 30000);
     S.liveLoading = false;
     S.live = r.ok ? r.data : { error: r.data?.error || `HTTP ${r.status}`, stories: [] };
-    const name = currentRoute().name;
-    if (['exec', 'desk', 'dev'].includes(name)) render();
+    // Re-render only where it cannot wipe something the person is doing.
+    const rt = currentRoute();
+    if (rt.name === 'exec' && (store.mode === 'list' || S.idx === 0)) render();
+    else if ((rt.name === 'desk' && (rt.params.tab || 'pool') !== 'pool') || rt.name === 'dev') { if (!busyNow()) render(); else renderDemo(rt); }
+    else renderDemo(rt);
   }
 
   // ---------- routing ----------
@@ -518,7 +525,7 @@
       <div class="spread"><div><h1>Today's brief, ${esc(S.data.meta.briefLabel)}</h1></div>
       <div class="row"><span class="small muted">Sends 07:30 local per region</span></div></div>
       <div class="grid4" style="margin-top:14px">
-        <div class="metric"><div class="label">Articles scanned (live, last 36h)</div><div class="value">${counts ? counts.articles.toLocaleString() : (S.liveLoading ? '...' : 'n/a')}</div></div>
+        <div class="metric"><div class="label">Articles read from feeds just now</div><div class="value">${counts ? counts.articles.toLocaleString() : (S.liveLoading ? '...' : 'n/a')}</div></div>
         <div class="metric"><div class="label">Watchlist matches, grouped</div><div class="value">${counts ? `${counts.matched} into ${counts.stories}` : (S.liveLoading ? '...' : 'n/a')}</div></div>
         <div class="metric"><div class="label">Cards in today's pool</div><div class="value">${allCards().filter(c => ['approved', 'pending'].includes(c.status)).length}</div></div>
         <div class="metric"><div class="label">Flags open</div><div class="value">${openFlags}</div></div>

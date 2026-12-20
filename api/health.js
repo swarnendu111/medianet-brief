@@ -1,9 +1,15 @@
-import { send } from '../lib/http.js';
-import { aiStatus } from '../lib/ai.js';
+import { send, getQuery, rateLimited } from '../lib/http.js';
+import { aiStatus, generate } from '../lib/ai.js';
 import { FEEDS, WATCHLIST } from '../lib/config.js';
 
-export default function handler(req, res) {
+export default async function handler(req, res) {
   const ai = aiStatus();
+  let probe;
+  if (getQuery(req).probe === '1' && ai.ready && !rateLimited(req, 'probe', 5)) {
+    const t0 = Date.now();
+    try { const out = await generate({ system: 'Reply with one word.', prompt: 'Say ready.', maxTokens: 20 }); probe = { ok: true, model: out.model, ms: Date.now() - t0, reply: out.text.slice(0, 40) }; }
+    catch (e) { probe = { ok: false, ms: Date.now() - t0, error: String(e.message).slice(0, 300) }; }
+  }
   send(res, 200, {
     ok: true,
     time: new Date().toISOString(),
@@ -16,6 +22,7 @@ export default function handler(req, res) {
       ANTHROPIC_API_KEY: !!process.env.ANTHROPIC_API_KEY,
       OPENAI_API_KEY: !!process.env.OPENAI_API_KEY,
     },
+    probe,
     feeds: FEEDS.length,
     watchlist: WATCHLIST.length,
     note: 'Keys are only reported as present or missing. Values never leave the server.',

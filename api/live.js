@@ -5,7 +5,8 @@ import { fetchFeed } from '../lib/rss.js';
 import { FEEDS, WATCHLIST } from '../lib/config.js';
 import { cluster, scoreItem, matchEntities } from '../lib/match.js';
 
-const HOURS = 36;
+const HOURS = 48;
+const hash = s => { let h = 2166136261; for (const c of s) { h ^= c.codePointAt(0); h = Math.imul(h, 16777619); } return (h >>> 0).toString(36); };
 
 function gdeltDate(s) {
   // 20261218T093000Z -> ISO
@@ -43,7 +44,7 @@ export default async function handler(req, res) {
   const stories = cluster(matched).map(g => {
     const s = scoreItem(g.anchor, g.sourceCount);
     return {
-      id: 'live-' + Buffer.from(g.anchor.url).toString('base64').replace(/[^a-z0-9]/gi, '').slice(0, 16),
+      id: 'live-' + hash(g.anchor.url || g.anchor.title),
       headline: g.anchor.title,
       summary: g.anchor.summary,
       url: g.anchor.url,
