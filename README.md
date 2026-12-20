@@ -31,6 +31,7 @@ Live site: add the Vercel URL here after deploying.
 | `NEWSDATA_API_KEY` | Morning batch | newsdata.io |
 | `GNEWS_API_KEY` | Morning batch, needs a second source | gnews.io |
 | `SERPAPI_API_KEY` | Optional Google News lookups in the ask box | serpapi.com |
+| `GEMINI_MODEL` | Optional, e.g. `gemini-4-hydrogen`; falls back to `gemini-flash-latest` | |
 | `AI_PROVIDER` | Optional: `gemini` (default), `anthropic` or `openai` | |
 
 Keys stay on the server. `/api/health` only reports whether each one is set.
