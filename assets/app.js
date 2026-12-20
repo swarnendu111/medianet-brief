@@ -274,7 +274,8 @@
     const corrections = (store.corrections || []).map(x => ({ id: 'fix-' + x.id, status: 'correction', kind: 'Correction', headline: x.text, previously: `this card you saw earlier, "${x.headline}"`, bullets: [], connected: 'Issued by the Comms desk after a reader flag', functions: [], sources: [], correctionOf: x.cardId, ts: x.ts }));
     const pending = pendingCards();
     const earlier = cards.filter(c => cardStatus(c) === 'earlier');
-    return { corrections, top, more, pending, earlier, all: [...corrections, ...top, ...pending, ...earlier] };
+    // Top 5 first, then everything else for the day: nothing is dropped, only ordered.
+    return { corrections, top, more, pending, earlier, all: [...corrections, ...top, ...pending, ...more, ...earlier] };
   }
 
   // ---------- card rendering ----------
@@ -285,7 +286,7 @@
     if (st === 'approved' && card.live) label = `Verified today, first seen live at ${esc(card.seenAt)}`;
     if (st === 'approved' && card.status === 'pending' && !card.live) label = `Verified today, first seen live at ${esc(card.seenAt)}`;
     if (st === 'pending') label = `New and unverified, seen ${esc(card.seenAt || 'recently')}`;
-    if (st === 'earlier') label = 'Unread' + (card.earlierLabel ? ', ' + esc(card.earlierLabel.charAt(0).toLowerCase() + card.earlierLabel.slice(1)) : '');
+    if (st === 'earlier') label = 'Unread' + (card.earlierLabel ? ', ' + esc(card.earlierLabel.replace(/, unread$/i, '').replace(/^./, ch => ch.toLowerCase())) : '');
     const pills = [];
     if (card.kind === 'New') pills.push('<span class="pill blue">New</span>');
     if (card.kind === 'Update') pills.push('<span class="pill accent">Update</span>');
@@ -353,7 +354,7 @@
         </div>
       </div>
       <div class="counts" role="tablist" aria-label="Filter the brief">
-        ${[['all', '', `All ${feed.all.length}`], ...(feed.corrections.length ? [['fix', 'fix', `${feed.corrections.length} correction`]] : []), ['verified', 'ok', `${feed.top.length} verified`], ['new', 'wait', `${feed.pending.length} new &amp; unverified`], ['unread', 'old', `${feed.earlier.length} unread`]]
+        ${[['all', '', `All ${feed.all.length}`], ...(feed.corrections.length ? [['fix', 'fix', `${feed.corrections.length} correction`]] : []), ['verified', 'ok', `${feed.top.length + feed.more.length} verified`], ['new', 'wait', `${feed.pending.length} new &amp; unverified`], ['unread', 'old', `${feed.earlier.length} unread`]]
           .map(([k, c, l]) => `<button role="tab" class="pill chip ${c} ${(S.filter || 'all') === k ? 'sel' : ''}" data-filter="${k}" aria-selected="${(S.filter || 'all') === k}">${l}</button>`).join('')}
       </div>
       <div id="deck" style="flex:1;display:flex;flex-direction:column;min-height:0"></div>`);
@@ -564,7 +565,7 @@
 
   function deckCards(feed) {
     const f = S.filter || 'all';
-    return f === 'verified' ? feed.top : f === 'new' ? feed.pending : f === 'unread' ? feed.earlier : f === 'fix' ? feed.corrections : feed.all;
+    return f === 'verified' ? [...feed.top, ...feed.more] : f === 'new' ? feed.pending : f === 'unread' ? feed.earlier : f === 'fix' ? feed.corrections : feed.all;
   }
   function lastSwipe(card) {
     const own = store.swipes.filter(x => x.cardId === card.id && x.persona === persona().id);
@@ -594,7 +595,7 @@
         <button data-go="share" aria-label="Share"><i class="ti ti-share-2"></i>Share</button>
         <button data-go="new" aria-label="New to me"><i class="ti ti-arrow-right"></i>New to me</button>
       </div>
-      <div class="deck-nav"><button class="ghost small" id="prevCard" ${S.idx === 0 ? 'disabled' : ''} aria-label="Previous card"><i class="ti ti-chevron-left"></i>Back</button><span class="hint" id="hint">${S.idx + 1} of ${cards.length}</span><button class="ghost small" id="nextCard" aria-label="Next card without marking">Skip<i class="ti ti-chevron-right"></i></button></div>`;
+      <div class="deck-nav"><button class="ghost small" id="prevCard" ${S.idx === 0 ? 'disabled' : ''} aria-label="Previous card"><i class="ti ti-chevron-left"></i>Back</button><span class="hint" id="hint">${S.idx + 1} of ${cards.length}${feed.more.includes(cards[S.idx]) ? ', beyond your top ' + feed.top.length : ''}</span><button class="ghost small" id="nextCard" aria-label="Next card without marking">Skip<i class="ti ti-chevron-right"></i></button></div>`;
     const stage = $('#stage');
     if (cards[S.idx + 1]) {
       const u = document.createElement('div'); u.className = `card under ${statusClass(cards[S.idx + 1])}`; u.innerHTML = cardHTML(cards[S.idx + 1], { noActions: true }); stage.appendChild(u);
@@ -634,7 +635,7 @@
     const f = S.filter || 'all';
     if (f !== 'all') feed = { ...feed, corrections: f === 'fix' ? feed.corrections : [], top: f === 'verified' ? feed.top : [], more: f === 'verified' ? feed.more : [], pending: f === 'new' ? feed.pending : [], earlier: f === 'unread' ? feed.earlier : [] };
     const sec = (title, list) => list.length ? `<div class="list-section">${title}</div>${list.map(c => `<div class="card static ${statusClass(c)}" data-id="${esc(c.id)}">${cardHTML(c)}</div>`).join('')}` : '';
-    deck.innerHTML = `<div class="phone-scroll">${sec('Corrections', feed.corrections) + sec('Verified today', feed.top) + sec('New and unverified', feed.pending) + sec('Unread from earlier', feed.earlier) + sec('More verified today', feed.more)}</div>`;
+    deck.innerHTML = `<div class="phone-scroll">${sec('Corrections', feed.corrections) + sec('Your top ' + feed.top.length + ', verified today', feed.top) + sec('New and unverified', feed.pending) + sec('Also verified today', feed.more) + sec('Unread from earlier', feed.earlier)}</div>`;
     wireCardActions(deck);
   }
   function attachDrag(el) {
