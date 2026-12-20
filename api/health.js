@@ -7,7 +7,7 @@ export default async function handler(req, res) {
   let probe;
   if (getQuery(req).probe === '1' && ai.ready && !rateLimited(req, 'probe', 5)) {
     const t0 = Date.now();
-    try { const out = await generate({ system: 'Reply with one word.', prompt: 'Say ready.', maxTokens: 20 }); probe = { ok: true, model: out.model, ms: Date.now() - t0, reply: out.text.slice(0, 40) }; }
+    try { const out = await generate({ system: 'Reply with one word.', prompt: 'Say ready.', maxTokens: 20 }); probe = { ok: true, model: out.model, ms: Date.now() - t0, reply: out.text.slice(0, 40), fellBackFrom: out.tried }; }
     catch (e) { probe = { ok: false, ms: Date.now() - t0, error: String(e.message).slice(0, 300) }; }
   }
   send(res, 200, {
