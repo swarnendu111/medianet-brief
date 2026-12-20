@@ -2,6 +2,10 @@
   "functions": {
     "api/*.js": {
       "maxDuration": 25
+    },
+    "api/evalrun.js": {
+      "maxDuration": 30,
+      "includeFiles": "eval/labels.json"
     }
   },
   "headers": [

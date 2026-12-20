@@ -6,6 +6,8 @@ import { fetchFeed } from '../lib/rss.js';
 import { FEEDS } from '../lib/config.js';
 import { matchEntities, scoreItem } from '../lib/match.js';
 import { generate, parseJson } from '../lib/ai.js';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 
 const hash = s => { let h = 2166136261; for (const c of s) { h ^= c.codePointAt(0); h = Math.imul(h, 16777619); } return (h >>> 0).toString(36); };
 const SYSTEM = `You screen news for Media.net's leadership brief. Media.net is an independent sell-side ad tech company (contextual ads, header bidding, an ad exchange), #2 in contextual advertising, with Microsoft Bing and Yahoo as search partners and DSPs such as Criteo, The Trade Desk and Google DV360 as demand.
@@ -16,7 +18,8 @@ Return JSON only: {"r": [[id, score], ...]} covering every id.`;
 export default async function handler(req, res) {
   const q = getQuery(req);
   if (rateLimited(req, 'evalrun', 30)) return send(res, 429, { error: 'Rate limit' });
-  const labels = Object.fromEntries(String(q.labels || '').split(',').filter(Boolean).map(x => x.split(':')));
+  let labels = Object.fromEntries(String(q.labels || '').split(',').filter(Boolean).map(x => x.split(':')));
+  if (!Object.keys(labels).length) labels = JSON.parse(readFileSync(join(process.cwd(), 'eval', 'labels.json'), 'utf8'));
   const part = Number(q.part) || 0, size = Math.min(Number(q.size) || 40, 60);
   const results = await Promise.all(FEEDS.map(f => fetchFeed(f)));
   const seen = new Set();
