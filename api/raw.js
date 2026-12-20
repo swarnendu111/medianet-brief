@@ -25,7 +25,10 @@ export default async function handler(req, res) {
   const items = results.flatMap(r => r.items)
     .filter(i => !i.date || new Date(i.date).getTime() >= cutoff)
     .map(i => ({ id: hash(i.url || i.title), s: i.source, t: i.tier, d: (i.date || '').slice(0, 10), h: i.title, x: (i.summary || '').replace(/\s+/g, ' ').slice(0, 160) }))
-    .sort((a, b) => (a.id < b.id ? -1 : 1));
+    .sort((a, b) => (a.id < b.id ? -1 : 1))
+    .filter(i => !q.after || i.id > q.after)
+    .filter(i => q.trade !== '1' || i.t <= 2)
+    .map(i => q.short === '1' ? { ...i, x: i.x.slice(0, 90) } : i);
   const out = { generatedAt: new Date().toISOString(), hours, count: items.length, items };
   if (q.gn === '1') out.googleNews = await Promise.all(['criteo OR pubmatic OR magnite OR "trade desk" when:3d', '"ad tech" OR adtech OR programmatic when:3d', '"Media.net" when:7d']).then(x => x);
   send(res, 200, out, 600);
