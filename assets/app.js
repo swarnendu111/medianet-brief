@@ -161,7 +161,7 @@
     el.innerHTML = `
       <div class="dp-head"><span class="dp-tag"><i class="ti ti-adjustments"></i>Demo controls</span><button class="small" id="dpClose" aria-label="Hide demo controls"><i class="ti ti-x"></i></button></div>
       <h2>Need2Knews for Media.net</h2>
-      <p>APM case prototype. 1,000+ articles a day become five checked cards for leaders. This panel is for the walkthrough only, it is not part of the product.</p>
+      <p>APM case prototype. 1,000+ articles a day: each leader sees the five that matter first, and nothing is missed. This panel is for the walkthrough only, it is not part of the product.</p>
       <details id="dpQrBox" style="margin-top:14px"><summary>Open on your phone</summary><div id="qr"></div><p>Safari: Share, then Add to Home Screen. It opens like an app.</p></details>
       <div class="dp-sec"><div class="dp-label">Interface</div>
         <div class="dp-ifaces">${IFACES.map(([k, ic, l]) => `<button data-dpgo="${k}" class="${area === k ? 'on' : ''}"><i class="ti ${ic}"></i>${l}</button>`).join('')}</div>
