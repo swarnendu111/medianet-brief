@@ -1,4 +1,4 @@
-# Daybreak for Media.net
+# Me-Knews for Media.net
 
 Prototype for the Media.net APM case study, topic 2: turning 1,000+ daily news articles into a short, trustworthy brief for executives.
 

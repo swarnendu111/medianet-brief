@@ -1,4 +1,4 @@
-/* Daybreak: leadership brief prototype configured for Media.net.
+/* Me-Knews: leadership brief prototype configured for Media.net.
    One file, no framework. Routes: #/ home, #/exec, #/story/:id, #/desk, #/data, #/dev */
 (() => {
   'use strict';
@@ -122,7 +122,7 @@
     ['dev', 'ti-code', 'Developer'],
   ];
   const TRY = {
-    exec: ['Swipe right, left and up on the first cards', 'Swipe one card down to flag it; the reason is optional', 'Open "Story so far" on the Criteo card and ask a question', 'Switch "View as" to CTO and watch the deck change'],
+    exec: ['Swipe right, left and up on the first cards, then tap Back to reread one', 'Tap "new & unverified" or "unread" to see only those cards', 'Swipe one card down to flag it; the reason is optional', 'Open "Story so far" on the Criteo card and ask a question', 'Switch "View as" to CTO and watch the deck change'],
     desk: ['Flags: issue a correction for the card you flagged, then reopen the Executive app', 'Live lane: run "New or update?" and "Draft card", then approve it', 'Today\'s pool: edit a headline and see it change for executives'],
     data: ['Watchlist: set Criteo to Low, then check "Why this card" in the app', 'Connect data: upload the sample CSV', 'Rules: change the CEO deck size'],
     dev: ['Check which keys are set', 'Run /api/live, then /api/ask', 'See every card\'s score broken into parts'],
@@ -152,7 +152,7 @@
         <p>The tour is for the presentation only. "Simulate" shows how the single notification updates in place.</p>
       </div>
       <div class="dp-sec"><div class="dp-label">Card colours</div>
-        <div class="legend"><div><span class="sw" style="background:#2fbf6f"></span>Approved by Comms today</div><div><span class="sw" style="background:#f5b400"></span>Just came up, awaiting approval</div><div><span class="sw" style="background:#9da1ad"></span>Earlier, still unread</div><div><span class="sw" style="background:#e5484d"></span>Correction</div></div>
+        <div class="legend"><div><span class="sw" style="background:#2fbf6f"></span>Verified: checked by Comms today</div><div><span class="sw" style="background:#f5b400"></span>New and unverified: just came up, link only</div><div><span class="sw" style="background:#9da1ad"></span>Unread: from earlier days</div><div><span class="sw" style="background:#e5484d"></span>Correction</div></div>
       </div>
       <div class="dp-sec"><div class="dp-label">Gestures</div>
         <div class="kv"><b>Right</b><span>New to me</span><b>Left</b><span>Already knew</span><b>Up</b><span>Share</span><b>Down</b><span>Flag</span></div>
@@ -160,7 +160,7 @@
       </div>` : '';
     el.innerHTML = `
       <div class="dp-head"><span class="dp-tag"><i class="ti ti-adjustments"></i>Demo controls</span><button class="small" id="dpClose" aria-label="Hide demo controls"><i class="ti ti-x"></i></button></div>
-      <h2>Daybreak for Media.net</h2>
+      <h2>Me-Knews for Media.net</h2>
       <p>APM case prototype. 1,000+ articles a day become five checked cards for leaders. This panel is for the walkthrough only, it is not part of the product.</p>
       <details id="dpQrBox" style="margin-top:14px"><summary>Open on your phone</summary><div id="qr"></div><p>Safari: Share, then Add to Home Screen. It opens like an app.</p></details>
       <div class="dp-sec"><div class="dp-label">Interface</div>
@@ -197,7 +197,7 @@
   }
 
   function appFrame(area, inner) {
-    return `<div class="webapp"><header class="apphead"><div class="brand"><img src="/assets/icon.svg" alt="" width="28" height="28"><b>Daybreak</b><span class="area">${esc(area)}</span></div><div class="ws"><span>${esc(S.data.company.name)} workspace</span><div class="avatar" aria-hidden="true">${area === 'Developer' ? 'DV' : area === 'Comms desk' ? 'CA' : 'ED'}</div></div></header>${inner}</div>`;
+    return `<div class="webapp"><header class="apphead"><div class="brand"><img src="/assets/icon.svg" alt="" width="28" height="28"><b>Me-Knews</b><span class="area">${esc(area)}</span></div><div class="ws"><span>${esc(S.data.company.name)} workspace</span><div class="avatar" aria-hidden="true">${area === 'Developer' ? 'DV' : area === 'Comms desk' ? 'CA' : 'ED'}</div></div></header>${inner}</div>`;
   }
   // ---------- data helpers ----------
   const watchlist = () => store.watchlist || S.data.watchlist;
@@ -278,14 +278,14 @@
   }
 
   // ---------- card rendering ----------
-  const STATUS_LABEL = { approved: 'Approved today', pending: 'Just came up, awaiting approval', earlier: 'Earlier', correction: 'Correction from Comms' };
+  const STATUS_LABEL = { approved: 'Verified by Comms today', pending: 'New and unverified', earlier: 'Unread', correction: 'Correction from Comms' };
   function cardHTML(card, opts = {}) {
     const st = card.status === 'correction' ? 'correction' : (opts.status || cardStatus(card));
     let label = STATUS_LABEL[st] || '';
-    if (st === 'approved' && card.live) label = `Approved today, first seen live at ${esc(card.seenAt)}`;
-    if (st === 'approved' && card.status === 'pending' && !card.live) label = `Approved today, first seen live at ${esc(card.seenAt)}`;
-    if (st === 'pending') label = `Awaiting approval, seen ${esc(card.seenAt || 'recently')}`;
-    if (st === 'earlier') label = esc(card.earlierLabel || 'Earlier');
+    if (st === 'approved' && card.live) label = `Verified today, first seen live at ${esc(card.seenAt)}`;
+    if (st === 'approved' && card.status === 'pending' && !card.live) label = `Verified today, first seen live at ${esc(card.seenAt)}`;
+    if (st === 'pending') label = `New and unverified, seen ${esc(card.seenAt || 'recently')}`;
+    if (st === 'earlier') label = 'Unread' + (card.earlierLabel ? ', ' + esc(card.earlierLabel.charAt(0).toLowerCase() + card.earlierLabel.slice(1)) : '');
     const pills = [];
     if (card.kind === 'New') pills.push('<span class="pill blue">New</span>');
     if (card.kind === 'Update') pills.push('<span class="pill accent">Update</span>');
@@ -329,7 +329,7 @@
 
   // ---------- executive app ----------
   function phoneShell(inner) {
-    return `<section class="phone" aria-label="Daybreak executive app"><div class="phone-inner">${inner}</div>
+    return `<section class="phone" aria-label="Me-Knews executive app"><div class="phone-inner">${inner}</div>
       <div id="notifBanner" class="notif-banner" role="status" aria-live="polite" hidden></div>
       <div id="bellSheet" class="bell-sheet" role="dialog" aria-label="Notification settings" hidden></div>
       <div class="flagbar" id="flagbar" aria-live="polite">
@@ -340,23 +340,21 @@
   function viewExec(app) {
     const feed = buildFeed();
     const p = persona();
-    const key = feed.all.map(c => c.id).join('|') + p.id;
-    if (key !== S.deckKey) { S.deckKey = key; if (S.idx > feed.all.length) S.idx = 0; }
+    const key = feed.all.map(c => c.id).join('|') + p.id + (S.filter || 'all');
+    if (key !== S.deckKey) { S.deckKey = key; if (S.idx > deckCards(feed).length) S.idx = 0; }
     const mins = Math.max(1, Math.round((feed.top.length * 20 + feed.pending.length * 8) / 60));
     seedUpdates(feed);
     app.innerHTML = phoneShell(`
       <div class="ap-head">
-        <div class="logo"><img src="/assets/icon.svg" alt="" width="26" height="26">Daybreak</div>
+        <div class="logo"><img src="/assets/icon.svg" alt="" width="26" height="26">Me-Knews</div>
         <div class="row" style="gap:10px;flex-wrap:nowrap">
           <div class="date">${esc(S.data.meta.briefLabel.replace(/ \d{4}$/, ''))}<br>${esc(p.title)}, about ${mins} min</div>
           ${bellButtonHTML()}
         </div>
       </div>
-      <div class="counts">
-        ${feed.corrections.length ? `<span class="pill fix">${feed.corrections.length} correction</span>` : ''}
-        <span class="pill ok">${feed.top.length} approved</span>
-        <span class="pill wait">${feed.pending.length} new</span>
-        <span class="pill old">${feed.earlier.length} earlier</span>
+      <div class="counts" role="tablist" aria-label="Filter the brief">
+        ${[['all', '', `All ${feed.all.length}`], ...(feed.corrections.length ? [['fix', 'fix', `${feed.corrections.length} correction`]] : []), ['verified', 'ok', `${feed.top.length} verified`], ['new', 'wait', `${feed.pending.length} new &amp; unverified`], ['unread', 'old', `${feed.earlier.length} unread`]]
+          .map(([k, c, l]) => `<button role="tab" class="pill chip ${c} ${(S.filter || 'all') === k ? 'sel' : ''}" data-filter="${k}" aria-selected="${(S.filter || 'all') === k}">${l}</button>`).join('')}
       </div>
       <div id="deck" style="flex:1;display:flex;flex-direction:column;min-height:0"></div>`);
     $$('#flagbar [data-reason]').forEach(b => b.addEventListener('click', () => {
@@ -366,6 +364,7 @@
     }));
     $('#flagClose').addEventListener('click', () => $('#flagbar').classList.remove('show'));
     wireBell();
+    $$('.counts [data-filter]').forEach(b => b.addEventListener('click', () => { S.filter = b.dataset.filter; S.idx = 0; render(); }));
     if (store.mode === 'list') renderList(feed); else renderDeck(feed);
   }
 
@@ -423,7 +422,7 @@
     b.hidden = false;
     clearTimeout(S.bannerTimer); S.bannerTimer = setTimeout(() => { const x = $('#notifBanner'); if (x) x.hidden = true; }, Math.max(0, S.bannerUntil - Date.now()));
     b.innerHTML = `<img src="/assets/icon.svg" alt="" width="34" height="34">
-      <div class="nb-body"><div class="spread" style="flex-wrap:nowrap"><b>Daybreak</b><span class="nb-time">${esc(t.when)}</span></div>
+      <div class="nb-body"><div class="spread" style="flex-wrap:nowrap"><b>Me-Knews</b><span class="nb-time">${esc(t.when)}</span></div>
       <div class="nb-lead">${esc(t.lead)}</div><div class="nb-latest">Latest: ${esc(t.latest.headline)}</div></div>
       <button class="ghost small nb-x" aria-label="Dismiss"><i class="ti ti-x"></i></button>`;
     b.onclick = e => {
@@ -432,9 +431,9 @@
     };
   }
   const CONNECTORS = [
-    ['outlook', 'ti-mail', 'Outlook', 'The brief arrives as one email at 07:30. New cards update a single "Daybreak today" email thread instead of sending more mail.'],
-    ['teams', 'ti-brand-teams', 'Microsoft Teams', 'A Daybreak bot posts the top three cards in your chat with New to me, Knew it and Flag buttons. Later updates edit the same message.'],
-    ['slack', 'ti-brand-slack', 'Slack', 'A direct message from the Daybreak app with the top three cards and swipe buttons. Later updates edit the same message, never a new one.'],
+    ['outlook', 'ti-mail', 'Outlook', 'The brief arrives as one email at 07:30. New cards update a single "Me-Knews today" email thread instead of sending more mail.'],
+    ['teams', 'ti-brand-teams', 'Microsoft Teams', 'A Me-Knews bot posts the top three cards in your chat with New to me, Knew it and Flag buttons. Later updates edit the same message.'],
+    ['slack', 'ti-brand-slack', 'Slack', 'A direct message from the Me-Knews app with the top three cards and swipe buttons. Later updates edit the same message, never a new one.'],
   ];
   const FLAG_STATUS = { open: ['wait', 'Comms is checking'], checked: ['ok', 'Checked: the card is correct'], corrected: ['fix', 'Corrected: everyone who saw it got a correction'] };
   function renderBellSheet() {
@@ -463,7 +462,7 @@
         <div class="conn-ico"><i class="ti ${ic}"></i></div>
         <div style="flex:1;min-width:0"><div class="spread" style="flex-wrap:nowrap"><b>${name}</b>${conns[k] ? `<button class="small" data-disc="${k}">Disconnect</button>` : `<button class="small primary" data-conn="${k}">Connect</button>`}</div>
           <div class="tiny muted">${desc}</div>
-          ${conns[k] ? `<div class="conn-preview"><span class="pill ok"><i class="ti ti-plug-connected"></i>Connected (demo)</span><div class="tiny" style="margin-top:6px"><b>Daybreak</b>: ${t ? esc(t.lead) + '. Latest: ' + esc(t.latest.headline) : 'Your brief for today is ready, 5 cards, about 2 minutes.'}</div></div>` : ''}
+          ${conns[k] ? `<div class="conn-preview"><span class="pill ok"><i class="ti ti-plug-connected"></i>Connected (demo)</span><div class="tiny" style="margin-top:6px"><b>Me-Knews</b>: ${t ? esc(t.lead) + '. Latest: ' + esc(t.latest.headline) : 'Your brief for today is ready, 5 cards, about 2 minutes.'}</div></div>` : ''}
         </div></div>`).join('')}
       <p class="tiny muted" style="margin-top:8px">Demo only: no account is linked and nothing is sent.</p>`
     : `
@@ -472,7 +471,7 @@
         <div class="row" style="margin-top:4px"><span class="pill ${cls}">${txt}</span>${f.reason ? `<span class="pill">You said: ${esc(f.reason)}</span>` : ''}</div>
         ${f.reply ? `<div class="tiny muted" style="margin-top:4px">${esc(f.reply)}</div>` : ''}</div>`; }).join('') : '<div class="tiny muted">You have not flagged anything. Swipe a card down to flag it.</div>'}`;
     sh.innerHTML = `
-      <div class="spread"><h3 style="font-size:17px">Your Daybreak</h3><button class="ghost small" id="bsClose" aria-label="Close"><i class="ti ti-x"></i></button></div>
+      <div class="spread"><h3 style="font-size:17px">Your Me-Knews</h3><button class="ghost small" id="bsClose" aria-label="Close"><i class="ti ti-x"></i></button></div>
       <div class="sheet-tabs" role="tablist">
         <button data-bt="notify" class="${tab === 'notify' ? 'on' : ''}">Notifications</button>
         <button data-bt="connect" class="${tab === 'connect' ? 'on' : ''}">Connect apps</button>
@@ -512,7 +511,7 @@
     setNotif({ updates: [...n.updates, u].slice(-30), bannerClosedAt: null });
     if (notifActive() && 'Notification' in window && Notification.permission === 'granted') {
       const t = notifText();
-      try { new Notification('Daybreak', { body: `${t.lead}. Latest: ${headline}`, tag: 'daybreak-digest', renotify: false, icon: '/assets/icon-192.png' }); } catch {}
+      try { new Notification('Me-Knews', { body: `${t.lead}. Latest: ${headline}`, tag: 'daybreak-digest', renotify: false, icon: '/assets/icon-192.png' }); } catch {}
     }
     if (currentRoute().name === 'exec') refreshBell();
   }
@@ -522,8 +521,8 @@
   const TOUR = [
     ['.ap-head .logo', 'Your morning brief', 'One feed a day, about two minutes. Comms has already checked the green cards.'],
     ['#bellBtn', 'The bell', 'One quiet notification that updates itself: "3 updates, latest 2 min ago". It never stacks. Pause it while you are away, connect Outlook, Teams or Slack, and see what Comms did with your flags.'],
-    ['.counts', 'Today at a glance', 'How many cards are approved, how many just came up and are waiting for Comms, and how many earlier ones you have not seen.'],
-    ['#stage .card:not(.under) .status', 'Card colour and status', 'Green: approved by Comms today. Yellow: just came up from a trusted source, no AI text yet. Grey: happened earlier, still unread. Red: a correction.'],
+    ['.counts', 'Filter your brief', 'Tap a chip to see only verified cards, only new and unverified ones, or only unread cards from earlier days. Tap All to go back.'],
+    ['#stage .card:not(.under) .status', 'Card colour and status', 'Green: verified by Comms today. Yellow: new and unverified, from a trusted source, no AI text yet. Grey: unread from earlier days. Red: a correction.'],
     ['#stage .card:not(.under) .meta', 'Labels', 'New, Update (what changed since last time), Pattern (third similar event in a month), Single source and Translated tell you how much to trust and why it is here.'],
     ['#stage .card:not(.under) .actions', 'Go deeper', '"Story so far" opens the background, a timeline and an ask box with cited answers. "Why this card" shows exactly how it was scored.'],
     ['.controls', 'Swipe to respond', 'Right: new to me. Left: I already knew. Up: share with a colleague. These never reorder anyone\'s brief; they tell Comms which sources add value.'],
@@ -563,19 +562,28 @@
     document.addEventListener('keydown', S.tourKey);
   }
 
+  function deckCards(feed) {
+    const f = S.filter || 'all';
+    return f === 'verified' ? feed.top : f === 'new' ? feed.pending : f === 'unread' ? feed.earlier : f === 'fix' ? feed.corrections : feed.all;
+  }
+  function lastSwipe(card) {
+    const own = store.swipes.filter(x => x.cardId === card.id && x.persona === persona().id);
+    return own[own.length - 1];
+  }
   function renderDeck(feed) {
     const deck = $('#deck');
-    const cards = feed.all;
+    const cards = deckCards(feed);
     if (S.idx >= cards.length) {
       const own = store.swipes.filter(s => s.persona === persona().id);
       const n = own.filter(s => s.dir === 'new').length, k = own.filter(s => s.dir === 'knew').length, sh = own.filter(s => s.dir === 'share').length, fl = own.filter(s => s.dir === 'flag').length;
       deck.innerHTML = `<div class="endcard">
         <div style="width:54px;height:54px;border-radius:50%;background:var(--lime);display:grid;place-items:center;margin:0 auto"><i class="ti ti-check" style="font-size:28px" aria-hidden="true"></i></div>
-        <h2 style="margin-top:10px">All caught up</h2>
+        <h2 style="margin-top:10px">${(S.filter || 'all') === 'all' ? 'All caught up' : 'Done with this filter'}</h2>
         <p class="small muted">${n} new to you, ${k} already knew, ${sh} shared, ${fl} flagged</p>
-        <div class="row" style="justify-content:center;margin-top:12px"><button id="again"><i class="ti ti-refresh"></i>Start again</button><button id="toList">See everything as a list</button></div>
+        <div class="row" style="justify-content:center;margin-top:12px">${cards.length ? '<button id="backOne"><i class="ti ti-arrow-back-up"></i>Back to last card</button>' : ''}<button id="again"><i class="ti ti-refresh"></i>Start again</button><button id="toList">See everything as a list</button></div>
       </div>`;
       $('#again').addEventListener('click', () => { S.idx = 0; render(); });
+      $('#backOne')?.addEventListener('click', () => { S.idx = Math.max(0, cards.length - 1); render(); });
       $('#toList').addEventListener('click', () => { store.mode = 'list'; save(); render(); });
       return;
     }
@@ -586,7 +594,7 @@
         <button data-go="share" aria-label="Share"><i class="ti ti-share-2"></i>Share</button>
         <button data-go="new" aria-label="New to me"><i class="ti ti-arrow-right"></i>New to me</button>
       </div>
-      <div class="hint" id="hint">${S.idx + 1} of ${cards.length}</div>`;
+      <div class="deck-nav"><button class="ghost small" id="prevCard" ${S.idx === 0 ? 'disabled' : ''} aria-label="Previous card"><i class="ti ti-chevron-left"></i>Back</button><span class="hint" id="hint">${S.idx + 1} of ${cards.length}</span><button class="ghost small" id="nextCard" aria-label="Next card without marking">Skip<i class="ti ti-chevron-right"></i></button></div>`;
     const stage = $('#stage');
     if (cards[S.idx + 1]) {
       const u = document.createElement('div'); u.className = `card under ${statusClass(cards[S.idx + 1])}`; u.innerHTML = cardHTML(cards[S.idx + 1], { noActions: true }); stage.appendChild(u);
@@ -609,13 +617,24 @@
       $('#gotit').addEventListener('click', () => { store.onboarded = true; save(); t.remove(); });
     }
     $$('[data-go]', deck).forEach(b => b.addEventListener('click', () => go(b.dataset.go)));
+    $('#prevCard').addEventListener('click', () => step(-1));
+    $('#nextCard').addEventListener('click', () => step(1));
+    const ls = lastSwipe(cards[S.idx]);
+    if (ls) { const st = top.querySelector('.status'); if (st) st.insertAdjacentHTML('afterend', `<div class="seen-note"><i class="ti ti-history"></i>You marked this: ${esc({ new: 'new to me', knew: 'knew it', share: 'shared', flag: 'flagged' }[ls.dir] || ls.dir)}. Swipe again to change it.</div>`); }
+  }
+  function step(d) {
+    const n = deckCards(buildFeed()).length;
+    S.idx = Math.max(0, Math.min(n, S.idx + d));
+    renderDeck(buildFeed());
   }
   function statusClass(c) { return c.status === 'correction' ? 'correction' : cardStatus(c); }
 
   function renderList(feed) {
     const deck = $('#deck');
+    const f = S.filter || 'all';
+    if (f !== 'all') feed = { ...feed, corrections: f === 'fix' ? feed.corrections : [], top: f === 'verified' ? feed.top : [], more: f === 'verified' ? feed.more : [], pending: f === 'new' ? feed.pending : [], earlier: f === 'unread' ? feed.earlier : [] };
     const sec = (title, list) => list.length ? `<div class="list-section">${title}</div>${list.map(c => `<div class="card static ${statusClass(c)}" data-id="${esc(c.id)}">${cardHTML(c)}</div>`).join('')}` : '';
-    deck.innerHTML = `<div class="phone-scroll">${sec('Corrections', feed.corrections) + sec('Approved today', feed.top) + sec('Just came up, awaiting approval', feed.pending) + sec('Earlier, still unread', feed.earlier) + sec('More approved today', feed.more)}</div>`;
+    deck.innerHTML = `<div class="phone-scroll">${sec('Corrections', feed.corrections) + sec('Verified today', feed.top) + sec('New and unverified', feed.pending) + sec('Unread from earlier', feed.earlier) + sec('More verified today', feed.more)}</div>`;
     wireCardActions(deck);
   }
   function attachDrag(el) {
@@ -642,7 +661,7 @@
 
   function go(dir) {
     const feed = buildFeed();
-    const card = feed.all[S.idx]; if (!card) return;
+    const card = deckCards(feed)[S.idx]; if (!card) return;
     const el = $('#stage .card:not(.under):not(.static)');
     const p = persona();
     const rec = { id: `${Date.now()}-${Math.random().toString(36).slice(2, 6)}`, cardId: card.id, headline: card.headline, dir, persona: p.id, kind: card.kind, level: card.level, group: groupOf(card), ts: new Date().toISOString() };
@@ -667,6 +686,8 @@
   function onKey(e) {
     if (currentRoute().name !== 'exec' || store.mode === 'list' || $('#tour')) return;
     if (['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement?.tagName)) return;
+    if (e.key === 'Backspace' || e.key === 'PageUp') { e.preventDefault(); step(-1); return; }
+    if (e.key === 'PageDown') { e.preventDefault(); step(1); return; }
     const map = { ArrowRight: 'new', ArrowLeft: 'knew', ArrowUp: 'share', ArrowDown: 'flag' };
     if (map[e.key]) { e.preventDefault(); go(map[e.key]); }
   }
@@ -1118,7 +1139,7 @@
       ['POST', '/api/classify', 'New, update, repeat or pattern?', { item: { title: 'Criteo shareholders back move to the US ahead of AppLovin offer', summary: '' } }],
     ];
     app.innerHTML = appFrame('Developer', `
-      <div><h1>How Daybreak works</h1>
+      <div><h1>How Me-Knews works</h1>
       <p class="small muted" style="max-width:760px">Static front end plus seven serverless functions on Vercel. No database: the snapshot lives in the repo, live data is cached at the edge, and demo state (swipes, flags, approvals) stays in the browser.</p></div>
       <div class="panel" style="margin-top:14px"><h3>Pipeline</h3>
         <div class="flow" style="margin-top:10px">

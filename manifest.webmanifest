@@ -1,6 +1,6 @@
 {
-  "name": "Daybreak brief for Media.net",
-  "short_name": "Daybreak",
+  "name": "Me-Knews brief for Media.net",
+  "short_name": "Me-Knews",
   "start_url": "/#/exec",
   "display": "standalone",
   "background_color": "#eef0f5",
