@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Daybreak | Leadership brief for Media.net</title>
+  <meta name="description" content="Daybreak turns 1,000+ daily articles into a short, checked leadership brief. Prototype configured for Media.net.">
+  <meta name="theme-color" content="#14213d">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Daybreak">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="icon" href="/assets/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Source+Serif+4:opsz,wght@8..60,500;8..60,600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/assets/vendor/tabler/tabler-icons-outline.min.css">
+  <link rel="stylesheet" href="/assets/app.css">
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="#/" aria-label="Daybreak home">
+      <img src="/assets/icon.svg" alt="" width="28" height="28">
+      <span class="brand-name">Daybreak</span>
+      <span class="brand-for">for Media.net</span>
+    </a>
+    <nav class="tabs" aria-label="Personas">
+      <a href="#/" data-route="home"><i class="ti ti-home" aria-hidden="true"></i><span>Home</span></a>
+      <a href="#/exec" data-route="exec"><i class="ti ti-device-mobile" aria-hidden="true"></i><span>Executive</span></a>
+      <a href="#/desk" data-route="desk"><i class="ti ti-checklist" aria-hidden="true"></i><span>Comms desk</span></a>
+      <a href="#/data" data-route="data"><i class="ti ti-database" aria-hidden="true"></i><span>Enterprise data</span></a>
+      <a href="#/dev" data-route="dev"><i class="ti ti-code" aria-hidden="true"></i><span>Developer</span></a>
+    </nav>
+  </header>
+  <main id="app" tabindex="-1"><div class="loading">Loading the brief</div></main>
+  <div id="toast" role="status" aria-live="polite"></div>
+  <script src="/assets/vendor/qrcode.min.js" defer></script>
+  <script src="/assets/app.js" defer></script>
+</body>
+</html>

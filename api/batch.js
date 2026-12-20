@@ -1,0 +1,50 @@
+// Morning batch: NewsData.io (free tier, about 12 hours delayed) and GNews (cross-checked, lower priority).
+// Cached for 2 hours so the free daily credits last: at most ~12 refreshes a day x 3 NewsData queries.
+import { send } from '../lib/http.js';
+import { fetchWithTimeout } from '../lib/http.js';
+import { matchEntities, scoreItem, similar } from '../lib/match.js';
+
+const QUERIES = ['adtech OR "ad tech" OR programmatic', 'Criteo OR PubMatic OR Magnite OR "Trade Desk"', '"Google ad tech" OR DPDP OR "AI Overviews"'];
+
+async function newsdata() {
+  const key = process.env.NEWSDATA_API_KEY;
+  if (!key) return { ok: false, reason: 'NEWSDATA_API_KEY not set', items: [] };
+  const items = [];
+  const errors = [];
+  for (const q of QUERIES) {
+    try {
+      const r = await fetchWithTimeout(`https://newsdata.io/api/1/latest?apikey=${encodeURIComponent(key)}&q=${encodeURIComponent(q)}&language=en`, {}, 7000);
+      const d = await r.json();
+      if (!r.ok || d.status !== 'success') { errors.push(d?.results?.message || `status ${r.status}`); continue; }
+      for (const a of d.results || []) items.push({ title: a.title, url: a.link, date: a.pubDate ? new Date(a.pubDate.replace(' ', 'T') + 'Z').toISOString() : null, summary: (a.description || '').slice(0, 300), source: a.source_name || a.source_id, tier: 2, api: 'NewsData' });
+    } catch (e) { errors.push(e.message); }
+  }
+  return { ok: items.length > 0, errors, items, note: 'Free plan: results arrive about 12 hours late' };
+}
+
+async function gnews() {
+  const key = process.env.GNEWS_API_KEY;
+  if (!key) return { ok: false, reason: 'GNEWS_API_KEY not set', items: [] };
+  try {
+    const q = 'adtech OR programmatic OR Criteo OR PubMatic OR Magnite';
+    const r = await fetchWithTimeout(`https://gnews.io/api/v4/search?q=${encodeURIComponent(q)}&lang=en&max=10&apikey=${encodeURIComponent(key)}`, {}, 7000);
+    const d = await r.json();
+    if (!r.ok) return { ok: false, reason: (d.errors || []).join(', ') || `status ${r.status}`, items: [] };
+    return { ok: true, items: (d.articles || []).map(a => ({ title: a.title, url: a.url, date: a.publishedAt, summary: (a.description || '').slice(0, 300), source: a.source?.name, tier: 3, api: 'GNews' })), note: 'Free plan: about 12 hours late; every item needs a second source' };
+  } catch (e) { return { ok: false, reason: e.message, items: [] }; }
+}
+
+export default async function handler(req, res) {
+  const [nd, gn] = await Promise.all([newsdata(), gnews()]);
+  const nItems = nd.items.filter(i => matchEntities(`${i.title} ${i.summary}`).length).map(i => ({ ...i, ...scoreItem(i, 1) }));
+  // GNews rule: a GNews-only story needs a matching story from another source before it can become a card.
+  const gItems = gn.items.filter(i => matchEntities(`${i.title} ${i.summary}`).length).map(i => {
+    const corroboratedBy = nd.items.find(n => similar(n.title, i.title) >= 0.3);
+    return { ...i, ...scoreItem(i, 1), corroborated: !!corroboratedBy, corroboratedBy: corroboratedBy ? corroboratedBy.source : null };
+  });
+  send(res, 200, {
+    generatedAt: new Date().toISOString(),
+    newsdata: { ok: nd.ok, reason: nd.reason, errors: nd.errors, note: nd.note, count: nItems.length, items: nItems.slice(0, 15) },
+    gnews: { ok: gn.ok, reason: gn.reason, note: gn.note, count: gItems.length, items: gItems.slice(0, 10) },
+  }, 7200);
+}

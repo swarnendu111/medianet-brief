@@ -1,0 +1,1050 @@
+[
+ {
+  "name": "PIB (Government of India)",
+  "tier": 1,
+  "group": "Regulators and government",
+  "region": "India",
+  "paywall": false,
+  "rss": "https://pib.gov.in/RssMain.aspx?ModId=6&Lang=1&Regid=3"
+ },
+ {
+  "name": "MeitY",
+  "tier": 1,
+  "group": "Regulators and government",
+  "region": "India",
+  "paywall": false,
+  "rss": null
+ },
+ {
+  "name": "Data Protection Board of India",
+  "tier": 1,
+  "group": "Regulators and government",
+  "region": "India",
+  "paywall": false,
+  "rss": null
+ },
+ {
+  "name": "Competition Commission of India",
+  "tier": 1,
+  "group": "Regulators and government",
+  "region": "India",
+  "paywall": false,
+  "rss": null
+ },
+ {
+  "name": "SEBI",
+  "tier": 1,
+  "group": "Regulators and government",
+  "region": "India",
+  "paywall": false,
+  "rss": null
+ },
+ {
+  "name": "TRAI",
+  "tier": 1,
+  "group": "Regulators and government",
+  "region": "India",
+  "paywall": false,
+  "rss": null
+ },
+ {
+  "name": "ASCI",
+  "tier": 1,
+  "group": "Regulators and government",
+  "region": "India",
+  "paywall": false,
+  "rss": null
+ },
+ {
+  "name": "WAM (Emirates News Agency)",
+  "tier": 1,
+  "group": "Regulators and government",
+  "region": "UAE",
+  "paywall": false,
+  "rss": null
+ },
+ {
+  "name": "UAE Media Council",
+  "tier": 1,
+  "group": "Regulators and government",
+  "region": "UAE",
+  "paywall": false,
+  "rss": null
+ },
+ {
+  "name": "TDRA",
+  "tier": 1,
+  "group": "Regulators and government",
+  "region": "UAE",
+  "paywall": false,
+  "rss": null
+ },
+ {
+  "name": "US FTC",
+  "tier": 1,
+  "group": "Regulators and government",
+  "region": "US",
+  "paywall": false,
+  "rss": "https://www.ftc.gov/feeds/press-release.xml"
+ },
+ {
+  "name": "US DOJ Antitrust Division",
+  "tier": 1,
+  "group": "Regulators and government",
+  "region": "US",
+  "paywall": false,
+  "rss": null
+ },
+ {
+  "name": "SEC EDGAR filings",
+  "tier": 1,
+  "group": "Regulators and government",
+  "region": "US",
+  "paywall": false,
+  "rss": null
+ },
+ {
+  "name": "European Commission",
+  "tier": 1,
+  "group": "Regulators and government",
+  "region": "Europe",
+  "paywall": false,
+  "rss": null
+ },
+ {
+  "name": "EDPB",
+  "tier": 1,
+  "group": "Regulators and government",
+  "region": "Europe",
+  "paywall": false,
+  "rss": null
+ },
+ {
+  "name": "UK CMA",
+  "tier": 1,
+  "group": "Regulators and government",
+  "region": "Europe",
+  "paywall": false,
+  "rss": null
+ },
+ {
+  "name": "UK ICO",
+  "tier": 1,
+  "group": "Regulators and government",
+  "region": "Europe",
+  "paywall": false,
+  "rss": null
+ },
+ {
+  "name": "Swiss FDPIC",
+  "tier": 1,
+  "group": "Regulators and government",
+  "region": "Europe",
+  "paywall": false,
+  "rss": null
+ },
+ {
+  "name": "IAB",
+  "tier": 1,
+  "group": "Industry bodies",
+  "region": "Global",
+  "paywall": false,
+  "rss": null
+ },
+ {
+  "name": "IAB Tech Lab",
+  "tier": 1,
+  "group": "Industry bodies",
+  "region": "Global",
+  "paywall": false,
+  "rss": "https://iabtechlab.com/feed/"
+ },
+ {
+  "name": "IAB Europe",
+  "tier": 1,
+  "group": "Industry bodies",
+  "region": "Global",
+  "paywall": false,
+  "rss": null
+ },
+ {
+  "name": "IAB India",
+  "tier": 1,
+  "group": "Industry bodies",
+  "region": "Global",
+  "paywall": false,
+  "rss": null
+ },
+ {
+  "name": "Prebid.org",
+  "tier": 1,
+  "group": "Industry bodies",
+  "region": "Global",
+  "paywall": false,
+  "rss": null
+ },
+ {
+  "name": "TAG",
+  "tier": 1,
+  "group": "Industry bodies",
+  "region": "Global",
+  "paywall": false,
+  "rss": null
+ },
+ {
+  "name": "MRC",
+  "tier": 1,
+  "group": "Industry bodies",
+  "region": "Global",
+  "paywall": false,
+  "rss": null
+ },
+ {
+  "name": "ANA",
+  "tier": 1,
+  "group": "Industry bodies",
+  "region": "Global",
+  "paywall": false,
+  "rss": null
+ },
+ {
+  "name": "WFA",
+  "tier": 1,
+  "group": "Industry bodies",
+  "region": "Global",
+  "paywall": false,
+  "rss": null
+ },
+ {
+  "name": "Media.net press",
+  "tier": 1,
+  "group": "Company newsrooms",
+  "region": "Global",
+  "paywall": false,
+  "rss": null
+ },
+ {
+  "name": "Microsoft Advertising blog",
+  "tier": 1,
+  "group": "Company newsrooms",
+  "region": "Global",
+  "paywall": false,
+  "rss": null
+ },
+ {
+  "name": "Yahoo newsroom",
+  "tier": 1,
+  "group": "Company newsrooms",
+  "region": "Global",
+  "paywall": false,
+  "rss": null
+ },
+ {
+  "name": "Google Ads and Commerce blog",
+  "tier": 1,
+  "group": "Company newsrooms",
+  "region": "Global",
+  "paywall": false,
+  "rss": "https://blog.google/products/ads-commerce/rss/"
+ },
+ {
+  "name": "Amazon Ads",
+  "tier": 1,
+  "group": "Company newsrooms",
+  "region": "Global",
+  "paywall": false,
+  "rss": null
+ },
+ {
+  "name": "The Trade Desk",
+  "tier": 1,
+  "group": "Company newsrooms",
+  "region": "Global",
+  "paywall": false,
+  "rss": null
+ },
+ {
+  "name": "Criteo",
+  "tier": 1,
+  "group": "Company newsrooms",
+  "region": "Global",
+  "paywall": false,
+  "rss": null
+ },
+ {
+  "name": "Magnite",
+  "tier": 1,
+  "group": "Company newsrooms",
+  "region": "Global",
+  "paywall": false,
+  "rss": null
+ },
+ {
+  "name": "PubMatic",
+  "tier": 1,
+  "group": "Company newsrooms",
+  "region": "Global",
+  "paywall": false,
+  "rss": null
+ },
+ {
+  "name": "Index Exchange",
+  "tier": 1,
+  "group": "Company newsrooms",
+  "region": "Global",
+  "paywall": false,
+  "rss": null
+ },
+ {
+  "name": "OpenX",
+  "tier": 1,
+  "group": "Company newsrooms",
+  "region": "Global",
+  "paywall": false,
+  "rss": null
+ },
+ {
+  "name": "TripleLift",
+  "tier": 1,
+  "group": "Company newsrooms",
+  "region": "Global",
+  "paywall": false,
+  "rss": null
+ },
+ {
+  "name": "Sovrn",
+  "tier": 1,
+  "group": "Company newsrooms",
+  "region": "Global",
+  "paywall": false,
+  "rss": null
+ },
+ {
+  "name": "Equativ",
+  "tier": 1,
+  "group": "Company newsrooms",
+  "region": "Global",
+  "paywall": false,
+  "rss": null
+ },
+ {
+  "name": "Taboola",
+  "tier": 1,
+  "group": "Company newsrooms",
+  "region": "Global",
+  "paywall": false,
+  "rss": null
+ },
+ {
+  "name": "Teads",
+  "tier": 1,
+  "group": "Company newsrooms",
+  "region": "Global",
+  "paywall": false,
+  "rss": null
+ },
+ {
+  "name": "GumGum",
+  "tier": 1,
+  "group": "Company newsrooms",
+  "region": "Global",
+  "paywall": false,
+  "rss": null
+ },
+ {
+  "name": "Seedtag",
+  "tier": 1,
+  "group": "Company newsrooms",
+  "region": "Global",
+  "paywall": false,
+  "rss": null
+ },
+ {
+  "name": "IAS",
+  "tier": 1,
+  "group": "Company newsrooms",
+  "region": "Global",
+  "paywall": false,
+  "rss": null
+ },
+ {
+  "name": "DoubleVerify",
+  "tier": 1,
+  "group": "Company newsrooms",
+  "region": "Global",
+  "paywall": false,
+  "rss": null
+ },
+ {
+  "name": "Peer39",
+  "tier": 1,
+  "group": "Company newsrooms",
+  "region": "Global",
+  "paywall": false,
+  "rss": null
+ },
+ {
+  "name": "Experian",
+  "tier": 1,
+  "group": "Company newsrooms",
+  "region": "Global",
+  "paywall": false,
+  "rss": null
+ },
+ {
+  "name": "AdExchanger",
+  "tier": 2,
+  "group": "Ad tech and media trade",
+  "region": "Global",
+  "paywall": false,
+  "rss": "https://www.adexchanger.com/feed/"
+ },
+ {
+  "name": "Digiday",
+  "tier": 2,
+  "group": "Ad tech and media trade",
+  "region": "Global",
+  "paywall": false,
+  "rss": "https://digiday.com/feed/"
+ },
+ {
+  "name": "Adweek",
+  "tier": 2,
+  "group": "Ad tech and media trade",
+  "region": "Global",
+  "paywall": false,
+  "rss": "https://www.adweek.com/feed/"
+ },
+ {
+  "name": "Ad Age",
+  "tier": 2,
+  "group": "Ad tech and media trade",
+  "region": "Global",
+  "paywall": true,
+  "rss": null
+ },
+ {
+  "name": "MediaPost",
+  "tier": 2,
+  "group": "Ad tech and media trade",
+  "region": "Global",
+  "paywall": false,
+  "rss": null
+ },
+ {
+  "name": "ExchangeWire",
+  "tier": 2,
+  "group": "Ad tech and media trade",
+  "region": "Global",
+  "paywall": false,
+  "rss": "https://www.exchangewire.com/feed/"
+ },
+ {
+  "name": "The Drum",
+  "tier": 2,
+  "group": "Ad tech and media trade",
+  "region": "Global",
+  "paywall": false,
+  "rss": null
+ },
+ {
+  "name": "Campaign",
+  "tier": 2,
+  "group": "Ad tech and media trade",
+  "region": "Global",
+  "paywall": false,
+  "rss": null
+ },
+ {
+  "name": "AdMonsters",
+  "tier": 2,
+  "group": "Ad tech and media trade",
+  "region": "Global",
+  "paywall": false,
+  "rss": "https://www.admonsters.com/feed/"
+ },
+ {
+  "name": "Marketing Brew",
+  "tier": 2,
+  "group": "Ad tech and media trade",
+  "region": "Global",
+  "paywall": false,
+  "rss": null
+ },
+ {
+  "name": "PPC Land",
+  "tier": 2,
+  "group": "Ad tech and media trade",
+  "region": "Global",
+  "paywall": false,
+  "rss": "https://ppc.land/rss/"
+ },
+ {
+  "name": "Search Engine Land",
+  "tier": 2,
+  "group": "Ad tech and media trade",
+  "region": "Global",
+  "paywall": false,
+  "rss": "https://searchengineland.com/feed"
+ },
+ {
+  "name": "Search Engine Journal",
+  "tier": 2,
+  "group": "Ad tech and media trade",
+  "region": "Global",
+  "paywall": false,
+  "rss": "https://www.searchenginejournal.com/feed/"
+ },
+ {
+  "name": "Press Gazette",
+  "tier": 2,
+  "group": "Ad tech and media trade",
+  "region": "Global",
+  "paywall": false,
+  "rss": "https://pressgazette.co.uk/feed/"
+ },
+ {
+  "name": "Nieman Lab",
+  "tier": 2,
+  "group": "Ad tech and media trade",
+  "region": "Global",
+  "paywall": false,
+  "rss": "https://www.niemanlab.org/feed/"
+ },
+ {
+  "name": "Axios Media Trends",
+  "tier": 2,
+  "group": "Ad tech and media trade",
+  "region": "Global",
+  "paywall": false,
+  "rss": null
+ },
+ {
+  "name": "Mumbrella",
+  "tier": 2,
+  "group": "Ad tech and media trade",
+  "region": "Global",
+  "paywall": false,
+  "rss": "https://mumbrella.com.au/feed"
+ },
+ {
+  "name": "B&T",
+  "tier": 2,
+  "group": "Ad tech and media trade",
+  "region": "Global",
+  "paywall": false,
+  "rss": "https://www.bandt.com.au/feed/"
+ },
+ {
+  "name": "The Information",
+  "tier": 2,
+  "group": "Ad tech and media trade",
+  "region": "Global",
+  "paywall": true,
+  "rss": null
+ },
+ {
+  "name": "eMarketer",
+  "tier": 2,
+  "group": "Ad tech and media trade",
+  "region": "Global",
+  "paywall": true,
+  "rss": null
+ },
+ {
+  "name": "WARC",
+  "tier": 2,
+  "group": "Ad tech and media trade",
+  "region": "Global",
+  "paywall": true,
+  "rss": null
+ },
+ {
+  "name": "afaqs!",
+  "tier": 2,
+  "group": "India trade and tech",
+  "region": "India",
+  "paywall": false,
+  "rss": null
+ },
+ {
+  "name": "exchange4media",
+  "tier": 2,
+  "group": "India trade and tech",
+  "region": "India",
+  "paywall": false,
+  "rss": null
+ },
+ {
+  "name": "ET BrandEquity",
+  "tier": 2,
+  "group": "India trade and tech",
+  "region": "India",
+  "paywall": false,
+  "rss": "https://brandequity.economictimes.indiatimes.com/rss/topstories"
+ },
+ {
+  "name": "Campaign India",
+  "tier": 2,
+  "group": "India trade and tech",
+  "region": "India",
+  "paywall": false,
+  "rss": null
+ },
+ {
+  "name": "MediaNama",
+  "tier": 2,
+  "group": "India trade and tech",
+  "region": "India",
+  "paywall": false,
+  "rss": "https://www.medianama.com/feed/"
+ },
+ {
+  "name": "BestMediaInfo",
+  "tier": 2,
+  "group": "India trade and tech",
+  "region": "India",
+  "paywall": false,
+  "rss": null
+ },
+ {
+  "name": "Storyboard18",
+  "tier": 2,
+  "group": "India trade and tech",
+  "region": "India",
+  "paywall": false,
+  "rss": null
+ },
+ {
+  "name": "Inc42",
+  "tier": 2,
+  "group": "India trade and tech",
+  "region": "India",
+  "paywall": false,
+  "rss": "https://inc42.com/feed/"
+ },
+ {
+  "name": "Entrackr",
+  "tier": 2,
+  "group": "India trade and tech",
+  "region": "India",
+  "paywall": false,
+  "rss": "https://entrackr.com/feed/"
+ },
+ {
+  "name": "YourStory",
+  "tier": 2,
+  "group": "India trade and tech",
+  "region": "India",
+  "paywall": false,
+  "rss": "https://yourstory.com/feed"
+ },
+ {
+  "name": "Campaign Middle East",
+  "tier": 2,
+  "group": "Middle East trade and business",
+  "region": "Middle East",
+  "paywall": false,
+  "rss": null
+ },
+ {
+  "name": "Communicate",
+  "tier": 2,
+  "group": "Middle East trade and business",
+  "region": "Middle East",
+  "paywall": false,
+  "rss": null
+ },
+ {
+  "name": "Arabian Business",
+  "tier": 2,
+  "group": "Middle East trade and business",
+  "region": "Middle East",
+  "paywall": false,
+  "rss": null
+ },
+ {
+  "name": "Gulf Business",
+  "tier": 2,
+  "group": "Middle East trade and business",
+  "region": "Middle East",
+  "paywall": false,
+  "rss": null
+ },
+ {
+  "name": "Zawya",
+  "tier": 2,
+  "group": "Middle East trade and business",
+  "region": "Middle East",
+  "paywall": false,
+  "rss": null
+ },
+ {
+  "name": "Gulf News",
+  "tier": 2,
+  "group": "Middle East trade and business",
+  "region": "Middle East",
+  "paywall": false,
+  "rss": null
+ },
+ {
+  "name": "Khaleej Times",
+  "tier": 2,
+  "group": "Middle East trade and business",
+  "region": "Middle East",
+  "paywall": false,
+  "rss": null
+ },
+ {
+  "name": "The National",
+  "tier": 2,
+  "group": "Middle East trade and business",
+  "region": "Middle East",
+  "paywall": false,
+  "rss": null
+ },
+ {
+  "name": "Adzine",
+  "tier": 2,
+  "group": "Europe and Switzerland trade",
+  "region": "Europe",
+  "paywall": false,
+  "rss": null
+ },
+ {
+  "name": "Horizont",
+  "tier": 2,
+  "group": "Europe and Switzerland trade",
+  "region": "Europe",
+  "paywall": false,
+  "rss": null
+ },
+ {
+  "name": "persoenlich.com",
+  "tier": 2,
+  "group": "Europe and Switzerland trade",
+  "region": "Europe",
+  "paywall": false,
+  "rss": null
+ },
+ {
+  "name": "Netzwoche",
+  "tier": 2,
+  "group": "Europe and Switzerland trade",
+  "region": "Europe",
+  "paywall": false,
+  "rss": null
+ },
+ {
+  "name": "Reuters",
+  "tier": 3,
+  "group": "Business and tech press",
+  "region": "Global",
+  "paywall": false,
+  "rss": null
+ },
+ {
+  "name": "AP",
+  "tier": 3,
+  "group": "Business and tech press",
+  "region": "Global",
+  "paywall": false,
+  "rss": null
+ },
+ {
+  "name": "CNBC Technology",
+  "tier": 3,
+  "group": "Business and tech press",
+  "region": "Global",
+  "paywall": false,
+  "rss": "https://www.cnbc.com/id/19854910/device/rss/rss.html"
+ },
+ {
+  "name": "BBC Business",
+  "tier": 3,
+  "group": "Business and tech press",
+  "region": "Global",
+  "paywall": false,
+  "rss": "https://feeds.bbci.co.uk/news/business/rss.xml"
+ },
+ {
+  "name": "BBC Technology",
+  "tier": 3,
+  "group": "Business and tech press",
+  "region": "Global",
+  "paywall": false,
+  "rss": "https://feeds.bbci.co.uk/news/technology/rss.xml"
+ },
+ {
+  "name": "CNN Business",
+  "tier": 3,
+  "group": "Business and tech press",
+  "region": "Global",
+  "paywall": false,
+  "rss": "http://rss.cnn.com/rss/money_latest.rss"
+ },
+ {
+  "name": "TechCrunch",
+  "tier": 3,
+  "group": "Business and tech press",
+  "region": "Global",
+  "paywall": false,
+  "rss": "https://techcrunch.com/feed/"
+ },
+ {
+  "name": "The Verge",
+  "tier": 3,
+  "group": "Business and tech press",
+  "region": "Global",
+  "paywall": false,
+  "rss": "https://www.theverge.com/rss/index.xml"
+ },
+ {
+  "name": "Wired Business",
+  "tier": 3,
+  "group": "Business and tech press",
+  "region": "Global",
+  "paywall": false,
+  "rss": "https://www.wired.com/feed/category/business/latest/rss"
+ },
+ {
+  "name": "Axios",
+  "tier": 3,
+  "group": "Business and tech press",
+  "region": "Global",
+  "paywall": false,
+  "rss": null
+ },
+ {
+  "name": "The Register",
+  "tier": 3,
+  "group": "Business and tech press",
+  "region": "Global",
+  "paywall": false,
+  "rss": "https://www.theregister.com/headlines.atom"
+ },
+ {
+  "name": "Business Insider",
+  "tier": 3,
+  "group": "Business and tech press",
+  "region": "Global",
+  "paywall": true,
+  "rss": null
+ },
+ {
+  "name": "Bloomberg",
+  "tier": 3,
+  "group": "Business and tech press",
+  "region": "Global",
+  "paywall": true,
+  "rss": null
+ },
+ {
+  "name": "Financial Times",
+  "tier": 3,
+  "group": "Business and tech press",
+  "region": "Global",
+  "paywall": true,
+  "rss": "https://www.ft.com/technology?format=rss"
+ },
+ {
+  "name": "WSJ",
+  "tier": 3,
+  "group": "Business and tech press",
+  "region": "Global",
+  "paywall": true,
+  "rss": null
+ },
+ {
+  "name": "Economic Times Tech",
+  "tier": 3,
+  "group": "Business press, India",
+  "region": "India",
+  "paywall": false,
+  "rss": "https://economictimes.indiatimes.com/tech/rssfeeds/13357270.cms"
+ },
+ {
+  "name": "Mint Companies",
+  "tier": 3,
+  "group": "Business press, India",
+  "region": "India",
+  "paywall": false,
+  "rss": "https://www.livemint.com/rss/companies"
+ },
+ {
+  "name": "Business Standard Technology",
+  "tier": 3,
+  "group": "Business press, India",
+  "region": "India",
+  "paywall": false,
+  "rss": "https://www.business-standard.com/rss/technology-108.rss"
+ },
+ {
+  "name": "Moneycontrol",
+  "tier": 3,
+  "group": "Business press, India",
+  "region": "India",
+  "paywall": false,
+  "rss": "https://www.moneycontrol.com/rss/latestnews.xml"
+ },
+ {
+  "name": "The Hindu BusinessLine",
+  "tier": 3,
+  "group": "Business press, India",
+  "region": "India",
+  "paywall": false,
+  "rss": "https://www.thehindubusinessline.com/feeder/default.rss"
+ },
+ {
+  "name": "Financial Express",
+  "tier": 3,
+  "group": "Business press, India",
+  "region": "India",
+  "paywall": false,
+  "rss": "https://www.financialexpress.com/feed/"
+ },
+ {
+  "name": "NDTV Profit",
+  "tier": 3,
+  "group": "Business press, India",
+  "region": "India",
+  "paywall": false,
+  "rss": null
+ },
+ {
+  "name": "Hindustan Times",
+  "tier": 3,
+  "group": "Business press, India",
+  "region": "India",
+  "paywall": false,
+  "rss": null
+ },
+ {
+  "name": "Times of India Business",
+  "tier": 3,
+  "group": "Business press, India",
+  "region": "India",
+  "paywall": false,
+  "rss": "https://timesofindia.indiatimes.com/rssfeeds/1898055.cms"
+ },
+ {
+  "name": "The Ken",
+  "tier": 3,
+  "group": "Business press, India",
+  "region": "India",
+  "paywall": true,
+  "rss": null
+ },
+ {
+  "name": "Navbharat Times (Hindi)",
+  "tier": 3,
+  "group": "Regional languages via GDELT",
+  "region": "India and beyond",
+  "paywall": false,
+  "rss": null
+ },
+ {
+  "name": "Dainik Bhaskar (Hindi)",
+  "tier": 3,
+  "group": "Regional languages via GDELT",
+  "region": "India and beyond",
+  "paywall": false,
+  "rss": null
+ },
+ {
+  "name": "Amar Ujala (Hindi)",
+  "tier": 3,
+  "group": "Regional languages via GDELT",
+  "region": "India and beyond",
+  "paywall": false,
+  "rss": null
+ },
+ {
+  "name": "Lokmat (Marathi)",
+  "tier": 3,
+  "group": "Regional languages via GDELT",
+  "region": "India and beyond",
+  "paywall": false,
+  "rss": null
+ },
+ {
+  "name": "Loksatta (Marathi)",
+  "tier": 3,
+  "group": "Regional languages via GDELT",
+  "region": "India and beyond",
+  "paywall": false,
+  "rss": null
+ },
+ {
+  "name": "Prajavani (Kannada)",
+  "tier": 3,
+  "group": "Regional languages via GDELT",
+  "region": "India and beyond",
+  "paywall": false,
+  "rss": null
+ },
+ {
+  "name": "Al Khaleej (Arabic)",
+  "tier": 3,
+  "group": "Regional languages via GDELT",
+  "region": "India and beyond",
+  "paywall": false,
+  "rss": null
+ },
+ {
+  "name": "Al Bayan (Arabic)",
+  "tier": 3,
+  "group": "Regional languages via GDELT",
+  "region": "India and beyond",
+  "paywall": false,
+  "rss": null
+ },
+ {
+  "name": "NZZ (German)",
+  "tier": 3,
+  "group": "Regional languages via GDELT",
+  "region": "India and beyond",
+  "paywall": false,
+  "rss": null
+ },
+ {
+  "name": "Handelsblatt (German)",
+  "tier": 3,
+  "group": "Regional languages via GDELT",
+  "region": "India and beyond",
+  "paywall": true,
+  "rss": null
+ },
+ {
+  "name": "GDELT (65 languages)",
+  "tier": 2,
+  "group": "Discovery and APIs",
+  "region": "Global",
+  "paywall": false,
+  "rss": null
+ },
+ {
+  "name": "NewsData.io (morning batch)",
+  "tier": 2,
+  "group": "Discovery and APIs",
+  "region": "Global",
+  "paywall": false,
+  "rss": null
+ },
+ {
+  "name": "GNews (cross-checked)",
+  "tier": 2,
+  "group": "Discovery and APIs",
+  "region": "Global",
+  "paywall": false,
+  "rss": null
+ },
+ {
+  "name": "SerpApi (Learn more lookups)",
+  "tier": 2,
+  "group": "Discovery and APIs",
+  "region": "Global",
+  "paywall": false,
+  "rss": null
+ }
+]

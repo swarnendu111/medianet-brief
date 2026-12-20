@@ -1,0 +1,471 @@
+{
+  "meta": {
+    "product": "Daybreak",
+    "client": "Media.net",
+    "briefDate": "2026-12-18",
+    "briefLabel": "Friday 18 December 2026",
+    "note": "Snapshot built from real, public articles published up to 18 December 2026. Cards were written and checked by Claude before deployment. Live lanes refresh from RSS, GDELT, NewsData and GNews once API keys are added."
+  },
+  "company": {
+    "name": "Media.net",
+    "description": "Independent sell-side platform and the #2 contextual advertising business worldwide by revenue.",
+    "hq": "Dubai (global), New York (US)",
+    "offices": ["New York", "Los Angeles", "Dubai", "Zurich", "Mumbai", "Pune", "Bangalore"],
+    "products": ["Contextual ads", "Server-side header bidding", "Ad exchange", "Display to search ads"],
+    "website": "https://www.media.net"
+  },
+  "watchlist": [
+    {"id": "medianet", "name": "Media.net", "type": "Own company", "aliases": ["media.net", "medianet"], "weight": 3, "functions": ["All"]},
+    {"id": "microsoft", "name": "Microsoft Advertising", "type": "Search and demand partner", "aliases": ["microsoft advertising", "bing", "microsoft ads", "msn", "appnexus", "xandr", "microsoft monetize"], "weight": 3, "functions": ["CEO", "Partnerships", "Sales", "CTO"]},
+    {"id": "yahoo", "name": "Yahoo", "type": "Search and demand partner", "aliases": ["yahoo", "yahoo dsp"], "weight": 3, "functions": ["CEO", "Partnerships", "Sales"]},
+    {"id": "google", "name": "Google ad tech", "type": "Competitor and partner", "aliases": ["google ad manager", "adsense", "adx", "dv360", "google ads", "ai overviews", "ai mode", "google search", "admob"], "weight": 3, "functions": ["CEO", "Product", "Legal", "Strategy"]},
+    {"id": "criteo", "name": "Criteo", "type": "Demand partner", "aliases": ["criteo"], "weight": 3, "functions": ["CEO", "Sales", "Finance"]},
+    {"id": "ttd", "name": "The Trade Desk", "type": "Demand partner", "aliases": ["the trade desk", "trade desk", "openpath"], "weight": 3, "functions": ["CEO", "Sales"]},
+    {"id": "amazon", "name": "Amazon Ads", "type": "Competitor and demand partner", "aliases": ["amazon ads", "amazon dsp", "amazon publisher services"], "weight": 2, "functions": ["Sales", "Strategy", "Legal"]},
+    {"id": "experian", "name": "Experian", "type": "Data partner", "aliases": ["experian"], "weight": 2, "functions": ["Product", "Partnerships"]},
+    {"id": "magnite", "name": "Magnite", "type": "Competitor", "aliases": ["magnite", "yospace"], "weight": 2, "functions": ["CEO", "Strategy", "Product"]},
+    {"id": "pubmatic", "name": "PubMatic", "type": "Competitor", "aliases": ["pubmatic"], "weight": 2, "functions": ["Strategy", "Product", "Sales"]},
+    {"id": "index", "name": "Index Exchange", "type": "Competitor", "aliases": ["index exchange"], "weight": 2, "functions": ["Strategy", "Product"]},
+    {"id": "openx", "name": "OpenX", "type": "Competitor", "aliases": ["openx"], "weight": 2, "functions": ["Strategy", "Product"]},
+    {"id": "triplelift", "name": "TripleLift", "type": "Competitor", "aliases": ["triplelift"], "weight": 1, "functions": ["Strategy"]},
+    {"id": "taboola", "name": "Taboola and Teads", "type": "Competitor", "aliases": ["taboola", "teads", "outbrain"], "weight": 2, "functions": ["Strategy", "Partnerships"]},
+    {"id": "contextual", "name": "Contextual specialists", "type": "Competitor", "aliases": ["seedtag", "gumgum", "peer39", "contextual advertising", "contextual targeting"], "weight": 2, "functions": ["Product", "Strategy"]},
+    {"id": "verification", "name": "IAS and DoubleVerify", "type": "Verification", "aliases": ["integral ad science", "doubleverify", "brand safety", "brand suitability"], "weight": 1, "functions": ["Product", "Partnerships"]},
+    {"id": "applovin", "name": "AppLovin", "type": "Competitor", "aliases": ["applovin"], "weight": 2, "functions": ["Strategy", "Finance"]},
+    {"id": "dpdp", "name": "India DPDP Act and Rules", "type": "Regulation", "aliases": ["dpdp", "data protection board", "consent manager", "meity", "डीपीडीपी", "सहमति प्रबंधक"], "weight": 3, "functions": ["Legal", "CTO", "Product"]},
+    {"id": "adtechcase", "name": "US v. Google ad tech case", "type": "Regulation", "aliases": ["brinkema", "ad tech antitrust", "final judgment", "doj"], "weight": 3, "functions": ["CEO", "Legal", "Product", "Strategy"]},
+    {"id": "cci", "name": "Competition Commission of India", "type": "Regulation", "aliases": ["cci", "competition commission of india"], "weight": 2, "functions": ["Legal", "CEO"]},
+    {"id": "eu", "name": "EU competition and DMA", "type": "Regulation", "aliases": ["european commission", "digital markets act", "dma", "gdpr", "edpb"], "weight": 2, "functions": ["Legal"]},
+    {"id": "uae", "name": "UAE data and media rules", "type": "Regulation", "aliases": ["uae media council", "pdpl", "tdra"], "weight": 1, "functions": ["Legal"]},
+    {"id": "aisearch", "name": "AI search and publisher traffic", "type": "Theme", "aliases": ["ai overviews", "ai mode", "search traffic", "referral traffic", "zero-click", "core update"], "weight": 3, "functions": ["Partnerships", "Strategy", "CEO"]},
+    {"id": "mfa", "name": "Made-for-advertising sites", "type": "Theme", "aliases": ["mfa", "made-for-advertising", "made for advertising"], "weight": 2, "functions": ["Product", "Partnerships"]},
+    {"id": "curation", "name": "Curation and containerization", "type": "Theme", "aliases": ["curation", "curated", "containerization", "containerisation", "deal id"], "weight": 2, "functions": ["Product", "Sales"]},
+    {"id": "prebid", "name": "Prebid and header bidding", "type": "Theme", "aliases": ["prebid", "header bidding"], "weight": 2, "functions": ["CTO", "Product"]},
+    {"id": "consolidation", "name": "Ad tech consolidation", "type": "Theme", "aliases": ["acquire", "acquisition", "merger", "takeover", "buys"], "weight": 2, "functions": ["CEO", "Strategy", "Finance"]},
+    {"id": "ctv", "name": "CTV and retail media", "type": "Theme", "aliases": ["ctv", "connected tv", "retail media"], "weight": 1, "functions": ["Strategy", "Sales"]}
+  ],
+  "personas": [
+    {"id": "ceo", "title": "CEO", "region": "Dubai", "tz": "GST", "time": "07:30", "functions": ["CEO", "Strategy", "Finance", "Legal", "Partnerships", "Sales", "Product", "CTO"], "cap": 5, "note": "All functions eligible, higher bar, max 5 cards"},
+    {"id": "cfo", "title": "CFO", "region": "Dubai", "tz": "GST", "time": "07:30", "functions": ["Finance", "CEO", "Strategy"], "cap": 5},
+    {"id": "cto", "title": "CTO", "region": "Mumbai", "tz": "IST", "time": "07:30", "functions": ["CTO", "Product", "Legal"], "cap": 5},
+    {"id": "cro", "title": "Chief Revenue Officer", "region": "New York", "tz": "ET", "time": "07:30", "functions": ["Sales", "CEO", "Partnerships"], "cap": 5},
+    {"id": "partnerships", "title": "Head of Publisher Partnerships", "region": "Los Angeles", "tz": "PT", "time": "07:30", "functions": ["Partnerships", "Product"], "cap": 5},
+    {"id": "strategy", "title": "Head of Strategy", "region": "New York", "tz": "ET", "time": "07:30", "functions": ["Strategy", "CEO", "Finance"], "cap": 5},
+    {"id": "product", "title": "VP Product, Contextual", "region": "Bangalore", "tz": "IST", "time": "07:30", "functions": ["Product", "CTO", "Strategy"], "cap": 5},
+    {"id": "legal", "title": "General Counsel, Privacy", "region": "Zurich", "tz": "CET", "time": "07:30", "functions": ["Legal", "CEO"], "cap": 5}
+  ],
+  "levels": [
+    {"level": 1, "name": "Anything naming Media.net"},
+    {"level": 2, "name": "Revenue-critical partners"},
+    {"level": 3, "name": "Competitors' strategic moves"},
+    {"level": 4, "name": "Binding regulation and rulings"},
+    {"level": 5, "name": "Market shifts shown as patterns"}
+  ],
+  "cards": [
+    {
+      "id": "c-criteo",
+      "status": "approved",
+      "kind": "New",
+      "level": 2,
+      "headline": "AppLovin makes a binding $1.5bn cash offer for Criteo",
+      "bullets": [
+        "$27.50 a share, about $1.2bn net of Criteo's cash and securities",
+        "Structured as a put option: Criteo can accept only after consulting its French works council and completing its move to the US",
+        "Shareholders vote on the US move on 29 December; closing expected mid-2027",
+        "AppLovin owes Criteo a $90m fee if regulators block the deal"
+      ],
+      "connected": "Demand partner: Criteo; theme: ad tech consolidation",
+      "functions": ["CEO", "Sales", "Finance", "Strategy"],
+      "entities": ["criteo", "applovin", "consolidation"],
+      "eventType": "Deal",
+      "sourceType": "Trade press",
+      "exclusivity": "Medium",
+      "threadId": "t-criteo",
+      "firstSeen": "2026-12-16",
+      "sources": [
+        {"name": "PPC Land", "title": "AppLovin bids $1.5bn for Criteo as Google walls off search results past 30", "url": "https://ppc.land/applovin-bids-1-5bn-for-criteo-as-google-walls-off-search-results-past-30/", "date": "2026-12-16", "tier": 2, "open": true},
+        {"name": "Digiday", "title": "Ad tech consolidation in 2027 is shaping up to be a buyer's market", "url": "https://digiday.com/media/ad-tech-briefing-ad-tech-consolidation-in-2027-is-shaping-up-to-be-a-buyers-market/", "date": "2026-12-15", "tier": 2, "open": false}
+      ]
+    },
+    {
+      "id": "c-msadapter",
+      "status": "approved",
+      "kind": "New",
+      "level": 2,
+      "headline": "Microsoft will retire the AppNexus Prebid adapter in March 2027",
+      "bullets": [
+        "The replacement adapter renames or moves 12 of its 19 parameters",
+        "Prebid setups still calling the old adapter after March need to migrate",
+        "Reported in a round-up of platform changes on 16 December"
+      ],
+      "connected": "Partner: Microsoft Advertising; product: header bidding",
+      "functions": ["CTO", "Product", "Partnerships"],
+      "entities": ["microsoft", "prebid"],
+      "eventType": "Platform change",
+      "sourceType": "Trade press",
+      "exclusivity": "High",
+      "singleSource": true,
+      "threadId": "t-microsoft",
+      "firstSeen": "2026-12-16",
+      "sources": [
+        {"name": "PPC Land", "title": "AppLovin bids $1.5bn for Criteo as Google walls off search results past 30", "url": "https://ppc.land/applovin-bids-1-5bn-for-criteo-as-google-walls-off-search-results-past-30/", "date": "2026-12-16", "tier": 2, "open": true}
+      ]
+    },
+    {
+      "id": "c-msupdate",
+      "status": "approved",
+      "kind": "Update",
+      "level": 2,
+      "headline": "Microsoft Advertising adds Nielsen measurement as it moves ads into AI answers and Discover",
+      "previously": "In November: ads beside AI answers on Bing went live in every market except China, and the new Discover feed carries 35% fewer ads per page than classic MSN.",
+      "bullets": [
+        "Nielsen One now measures Microsoft inventory across Bing, MSN, Edge, Outlook and Casual Games (14 December)",
+        "Microsoft's 10 December newsletter lists which campaign types can serve in Discover and on Pinterest"
+      ],
+      "connected": "Search partner: Microsoft (Bing)",
+      "functions": ["CEO", "Partnerships", "Sales"],
+      "entities": ["microsoft", "aisearch"],
+      "eventType": "Partner strategy",
+      "sourceType": "Trade press",
+      "exclusivity": "Medium",
+      "threadId": "t-microsoft",
+      "firstSeen": "2026-12-14",
+      "sources": [
+        {"name": "The Desk", "title": "Nielsen One to measure Microsoft Advertising inventory", "url": "https://thedesk.net/2026/12/nielsen-one-microsoft-advertising-measurement-partnership/", "date": "2026-12-14", "tier": 2, "open": true},
+        {"name": "PPC Land", "title": "Microsoft names the campaigns that reach Pinterest and its Discover feed", "url": "https://ppc.land/microsoft-names-the-campaigns-that-reach-pinterest-and-its-discover-feed/", "date": "2026-12-10", "tier": 2, "open": true},
+        {"name": "PPC Land", "title": "Microsoft cuts ads per page 35% in its new Discover feed", "url": "https://ppc.land/microsoft-cuts-ads-per-page-35-in-its-new-discover-feed/", "date": "2026-11-20", "tier": 2, "open": true}
+      ]
+    },
+    {
+      "id": "c-consolidation",
+      "status": "approved",
+      "kind": "Pattern",
+      "patternNote": "3rd ad tech deal in about two weeks",
+      "level": 3,
+      "headline": "Magnite buys Yospace for CTV ad insertion, the third ad tech deal in a fortnight",
+      "bullets": [
+        "Magnite is buying Yospace from RTL Deutschland; price undisclosed, closing expected early January",
+        "Yospace adds dynamic ad insertion for live streams, used on more than 2,000 channels",
+        "Comes alongside Zeta Global's deal for Tealium (up to $725m) and AppLovin's offer for Criteo",
+        "The Trade Desk said on its Q3 call it is weighing M&A more actively than before"
+      ],
+      "connected": "Competitor: Magnite; theme: ad tech consolidation",
+      "functions": ["CEO", "Strategy", "Finance", "Product"],
+      "entities": ["magnite", "consolidation", "ttd", "ctv"],
+      "eventType": "Deal",
+      "sourceType": "Trade press",
+      "exclusivity": "Medium",
+      "threadId": "t-consolidation",
+      "firstSeen": "2026-12-15",
+      "sources": [
+        {"name": "Digiday", "title": "Ad tech consolidation in 2027 is shaping up to be a buyer's market", "url": "https://digiday.com/media/ad-tech-briefing-ad-tech-consolidation-in-2027-is-shaping-up-to-be-a-buyers-market/", "date": "2026-12-15", "tier": 2, "open": false},
+        {"name": "PPC Land", "title": "AppLovin bids $1.5bn for Criteo", "url": "https://ppc.land/applovin-bids-1-5bn-for-criteo-as-google-walls-off-search-results-past-30/", "date": "2026-12-16", "tier": 2, "open": true}
+      ]
+    },
+    {
+      "id": "c-aisearch",
+      "status": "approved",
+      "kind": "Pattern",
+      "patternNote": "Search changes hitting publishers, ongoing since 2024",
+      "level": 5,
+      "headline": "Google tightens search for signed-out users as AI answers keep reshaping publisher traffic",
+      "bullets": [
+        "Since 16 December, signed-out users opening results page 4 or later see a sign-in page; pages 1 to 3 are unaffected",
+        "AI Overviews citations for business queries moved from vendor listicles (37% to 2%) to vendor product pages (12% to 45%) between June and December",
+        "Google has preannounced a January 2027 core update focused on freshness"
+      ],
+      "connected": "Theme: AI search and publisher traffic; partners: publishers",
+      "functions": ["Partnerships", "Strategy", "Product", "CEO"],
+      "entities": ["google", "aisearch"],
+      "eventType": "Market shift",
+      "sourceType": "Trade press",
+      "exclusivity": "Medium",
+      "threadId": "t-aisearch",
+      "firstSeen": "2026-12-16",
+      "sources": [
+        {"name": "PPC Land", "title": "AppLovin bids $1.5bn for Criteo as Google walls off search results past 30", "url": "https://ppc.land/applovin-bids-1-5bn-for-criteo-as-google-walls-off-search-results-past-30/", "date": "2026-12-16", "tier": 2, "open": true},
+        {"name": "Axios", "title": "Small publishers hit hardest by search traffic declines", "url": "https://www.axios.com/2026/03/17/chartbeat-search-traffic-ai-chatbots", "date": "2026-03-17", "tier": 3, "open": true}
+      ]
+    },
+    {
+      "id": "p-cloudflare",
+      "status": "pending",
+      "kind": "New",
+      "level": 5,
+      "seenAt": "21:40 IST",
+      "headline": "Cloudflare will switch on AI page sharing by default on every plan from 15 January",
+      "bullets": ["Publisher headline and link only until Comms approves"],
+      "connected": "Theme: AI and publisher content",
+      "functions": ["Partnerships", "Product"],
+      "entities": ["aisearch"],
+      "eventType": "Platform change",
+      "sourceType": "Trade press",
+      "singleSource": true,
+      "threadId": "t-aisearch",
+      "firstSeen": "2026-12-16",
+      "sources": [{"name": "PPC Land", "title": "Daily round-up, 16 December", "url": "https://ppc.land/applovin-bids-1-5bn-for-criteo-as-google-walls-off-search-results-past-30/", "date": "2026-12-16", "tier": 2, "open": true}]
+    },
+    {
+      "id": "p-amazon",
+      "status": "pending",
+      "kind": "New",
+      "level": 4,
+      "seenAt": "23:05 IST",
+      "protected": true,
+      "headline": "Amazon has moved to dismiss the FTC and 22 states' case alleging over $20bn extracted",
+      "bullets": ["Publisher headline and link only until Comms approves"],
+      "connected": "Competitor and demand partner: Amazon; regulation",
+      "functions": ["Legal", "Strategy", "Sales"],
+      "entities": ["amazon"],
+      "eventType": "Regulatory action",
+      "sourceType": "Trade press",
+      "singleSource": true,
+      "firstSeen": "2026-12-16",
+      "sources": [{"name": "PPC Land", "title": "Daily round-up, 16 December", "url": "https://ppc.land/applovin-bids-1-5bn-for-criteo-as-google-walls-off-search-results-past-30/", "date": "2026-12-16", "tier": 2, "open": true}]
+    },
+    {
+      "id": "p-adsense",
+      "status": "pending",
+      "kind": "New",
+      "level": 3,
+      "seenAt": "01:20 IST",
+      "headline": "Google adds PayPal Hyperwallet payouts for AdSense and AdMob in 17 more markets",
+      "bullets": ["Publisher headline and link only until Comms approves"],
+      "connected": "Competitor for publishers: Google AdSense",
+      "functions": ["Partnerships", "Finance"],
+      "entities": ["google"],
+      "eventType": "Product change",
+      "sourceType": "Trade press",
+      "singleSource": true,
+      "firstSeen": "2026-12-16",
+      "sources": [{"name": "PPC Land", "title": "Daily round-up, 16 December", "url": "https://ppc.land/applovin-bids-1-5bn-for-criteo-as-google-walls-off-search-results-past-30/", "date": "2026-12-16", "tier": 2, "open": true}]
+    },
+    {
+      "id": "e-adtechcase",
+      "status": "earlier",
+      "kind": "Update",
+      "level": 4,
+      "earlierLabel": "Still open, last change 2 October",
+      "headline": "Google ad tech case: final judgment still pending after the September remedies ruling",
+      "bullets": [
+        "On 2 September the court rejected a sale of AdX but ordered behavioural remedies, including Prebid integration",
+        "The bracketed final judgment shows the sides apart on deadlines: 6 months (plaintiffs) vs 12 months (Google) for opening AdX to Prebid and rival ad servers",
+        "Remedies would run six years under a monitor; an appeal is considered likely"
+      ],
+      "connected": "Regulation: US v. Google ad tech; competitor: Google AdX",
+      "functions": ["CEO", "Legal", "Product", "Strategy"],
+      "entities": ["adtechcase", "google", "prebid"],
+      "eventType": "Ruling",
+      "sourceType": "Primary + trade",
+      "threadId": "t-googleadtech",
+      "firstSeen": "2026-10-02",
+      "sources": [
+        {"name": "US Department of Justice", "title": "Department of Justice again wins substantial relief against Google", "url": "https://justice.gov/opa/pr/department-justice-again-wins-substantial-relief-against-google", "date": "2026-09-02", "tier": 1, "open": true},
+        {"name": "PPC Land", "title": "DOJ seeks 6 months, Google 12, to open its ad exchange to rivals", "url": "https://ppc.land/doj-seeks-6-months-google-12-to-open-its-ad-exchange-to-rivals/", "date": "2026-10-06", "tier": 2, "open": true}
+      ]
+    },
+    {
+      "id": "e-dpdp",
+      "status": "earlier",
+      "kind": "New",
+      "level": 4,
+      "earlierLabel": "Happened 35 days ago, unread",
+      "translatedFrom": "Hindi",
+      "headline": "India opens consent manager registration under the DPDP Act",
+      "bullets": [
+        "Registration framework in force since 13 November; MeitY opened the portal on 14 November",
+        "Applicants must be incorporated in India, with minimum net worth of ₹2 crore",
+        "Full DPDP compliance for data fiduciaries is due 13 May 2027"
+      ],
+      "connected": "Regulation: India DPDP; offices in Mumbai, Pune, Bangalore",
+      "functions": ["Legal", "CTO", "Product"],
+      "entities": ["dpdp"],
+      "eventType": "Regulation in force",
+      "sourceType": "Primary + translated",
+      "threadId": "t-dpdp",
+      "firstSeen": "2026-11-14",
+      "sources": [
+        {"name": "GKToday (Hindi, translated)", "title": "डेटा सहमति व्यवस्था की शुरुआत, कंपनियों के लिए पंजीकरण पोर्टल खुला", "url": "https://www.gktoday.in/hindi/%e0%a4%a1%e0%a5%87%e0%a4%9f%e0%a4%be-%e0%a4%b8%e0%a4%b9%e0%a4%ae%e0%a4%a4%e0%a4%bf-%e0%a4%b5%e0%a5%8d%e0%a4%af%e0%a4%b5%e0%a4%b8%e0%a5%8d%e0%a4%a5%e0%a4%be-%e0%a4%95%e0%a5%80-%e0%a4%b6%e0%a5%81/", "date": "2026-11-14", "tier": 2, "open": true},
+        {"name": "PIB (Government of India)", "title": "Consent Manager Registration Framework comes into effect", "url": "https://www.pib.gov.in/PressReleasePage.aspx?PRID=2336151", "date": "2026-11-14", "tier": 1, "open": true}
+      ]
+    },
+    {
+      "id": "e-pubmatic",
+      "status": "earlier",
+      "kind": "New",
+      "level": 3,
+      "earlierLabel": "Happened 16 days ago, unread",
+      "headline": "PubMatic says containerized decisioning tripled paid impressions on curated inventory",
+      "bullets": [
+        "Joint test with inPowered AI and Bedrock Platform, announced 2 December",
+        "Three times the paid impressions at an 80% lower effective CPM, per the companies",
+        "Part of a wider push to run buyer decisioning inside SSPs"
+      ],
+      "connected": "Competitor: PubMatic; theme: curation",
+      "functions": ["Product", "Sales", "CTO"],
+      "entities": ["pubmatic", "curation"],
+      "eventType": "Product claim",
+      "sourceType": "Company announcement",
+      "threadId": "t-curation",
+      "firstSeen": "2026-12-02",
+      "sources": [
+        {"name": "ExchangeWire", "title": "PubMatic, inPowered AI and Bedrock Platform tripled paid impressions on curated inventory", "url": "https://www.exchangewire.com/blog/2026/12/02/pubmatic-inpowered-ai-bedrock-platform-tripled-paid-impressions-on-curated-inventory-through-integrated-containerisation/", "date": "2026-12-02", "tier": 2, "open": true}
+      ]
+    }
+  ],
+  "pool": [
+    {"id": "x-repeat", "headline": "Op-eds and explainers on the Google ad tech remedies", "state": "Repeat coverage", "detail": "12 articles, no new facts since 2 October. Merged into the existing thread and hidden.", "score": 0.31},
+    {"id": "x-philly", "headline": "Philadelphia drops a proposed 7% advertising tax", "state": "Below threshold", "detail": "Real story (4 December) but no watchlist match for Media.net.", "score": 0.22},
+    {"id": "x-listicle", "headline": "Ten ad tech predictions for 2027", "state": "Below threshold", "detail": "Opinion listicle, no new facts.", "score": 0.08}
+  ],
+  "baseline": {
+    "note": "Seeded sample so the report is not empty on a fresh browser. Your own swipes are added on top.",
+    "byGroup": [
+      {"group": "Primary sources (regulators, newsrooms)", "newToMe": 0.81, "n": 42},
+      {"group": "Trade press", "newToMe": 0.72, "n": 118},
+      {"group": "Business press", "newToMe": 0.41, "n": 64},
+      {"group": "Wires and syndicated copies", "newToMe": 0.24, "n": 37}
+    ]
+  },
+  "threads": {
+    "t-criteo": {
+      "title": "Criteo and the AppLovin offer",
+      "background": "Criteo is a large independent retargeting and retail ad platform, and one of the demand sources that bid into exchanges like Media.net's. A sale to AppLovin, a performance and mobile ad company, could change how Criteo buys open web supply.",
+      "timeline": [
+        {"date": "2026-08", "text": "Q2 revenue $428m, down 14%; private equity interest from Vista Equity and Quinti Capital reported", "source": "Playwire", "url": "https://www.playwire.com/blog/ad-techs-public-market-exodus-is-accelerating"},
+        {"date": "2026-11", "text": "Value falls to about $700m after November earnings; Q3 revenue $412m", "source": "PPC Land, citing AdExchanger", "url": "https://ppc.land/applovin-bids-1-5bn-for-criteo-as-google-walls-off-search-results-past-30/"},
+        {"date": "2026-12-16", "text": "AppLovin makes a binding $1.5bn cash offer at $27.50 a share", "source": "PPC Land", "url": "https://ppc.land/applovin-bids-1-5bn-for-criteo-as-google-walls-off-search-results-past-30/"}
+      ],
+      "whatsNext": ["29 December: shareholder vote on Criteo's move to the US", "French works council consultation", "Regulatory review; closing expected mid-2027"],
+      "players": ["Criteo", "AppLovin", "Criteo shareholders", "Regulators"],
+      "suggested": [
+        {"q": "Why does this matter for us?", "a": "Criteo is one of the top demand-side buyers Media.net works with, alongside DV360 and The Trade Desk [3]. If AppLovin steers Criteo's budget toward its own or mobile inventory, open web supply partners could see spend shift. Nothing is decided: the offer is a put option and still needs a shareholder vote on 29 December and regulatory approval [1].", "cites": [1, 3]},
+        {"q": "What happens next?", "a": "Three gates: the 29 December shareholder vote on moving to the US, consultation with Criteo's French works council, then regulatory review. Closing is expected mid-2027, and AppLovin owes a $90m fee if regulators block it [1].", "cites": [1]},
+        {"q": "How did Criteo get here?", "a": "Revenue fell 14% in Q2 2026 to $428m, with private equity interest reported [2]. Its value fell to about $700m after November earnings [1].", "cites": [1, 2]}
+      ],
+      "refs": [
+        {"n": 1, "name": "PPC Land, 16 Dec 2026", "url": "https://ppc.land/applovin-bids-1-5bn-for-criteo-as-google-walls-off-search-results-past-30/"},
+        {"n": 2, "name": "Playwire, ad tech public markets", "url": "https://www.playwire.com/blog/ad-techs-public-market-exodus-is-accelerating"},
+        {"n": 3, "name": "Media.net job listing naming top DSPs", "url": "https://nexthire.breezy.hr/p/4280f0546adf-media-net-manager--demand-management"}
+      ]
+    },
+    "t-microsoft": {
+      "title": "Microsoft Advertising changes",
+      "background": "Microsoft (Bing) is one of the search partners behind Media.net's contextual ads business. How Microsoft packages its own inventory, measurement and AI answers affects the demand and formats available to partners.",
+      "timeline": [
+        {"date": "2026-11-20", "text": "Ads beside AI answers on Bing live in every market except China; Discover feed launches with 35% fewer ads per page than classic MSN", "source": "PPC Land", "url": "https://ppc.land/microsoft-cuts-ads-per-page-35-in-its-new-discover-feed/"},
+        {"date": "2026-12-10", "text": "December newsletter lists campaign types eligible for Discover and Pinterest", "source": "PPC Land", "url": "https://ppc.land/microsoft-names-the-campaigns-that-reach-pinterest-and-its-discover-feed/"},
+        {"date": "2026-12-14", "text": "Nielsen One starts measuring Microsoft Advertising inventory", "source": "The Desk", "url": "https://thedesk.net/2026/12/nielsen-one-microsoft-advertising-measurement-partnership/"},
+        {"date": "2026-12-16", "text": "AppNexus Prebid adapter to be dropped in March 2027; 12 of 19 parameters change", "source": "PPC Land", "url": "https://ppc.land/applovin-bids-1-5bn-for-criteo-as-google-walls-off-search-results-past-30/"}
+      ],
+      "whatsNext": ["March 2027: old AppNexus Prebid adapter retired"],
+      "players": ["Microsoft Advertising", "Nielsen", "Pinterest", "Prebid"],
+      "suggested": [
+        {"q": "What do we need to do about the adapter?", "a": "Check every Prebid setup that still calls the AppNexus adapter and plan the move before March 2027; the new adapter renames or moves 12 of its 19 parameters [1]. This comes from trade coverage, so confirm against Microsoft's own Prebid documentation.", "cites": [1]},
+        {"q": "Why does Discover matter?", "a": "Discover replaces the classic MSN experience on Edge and Windows with 35% fewer ads per page, while Bing search ads now sit beside AI answers in every market except China [2]. Microsoft-owned display inventory may get scarcer as ads move toward AI surfaces.", "cites": [2]}
+      ],
+      "refs": [
+        {"n": 1, "name": "PPC Land, 16 Dec 2026", "url": "https://ppc.land/applovin-bids-1-5bn-for-criteo-as-google-walls-off-search-results-past-30/"},
+        {"n": 2, "name": "PPC Land, Microsoft November round-up", "url": "https://ppc.land/microsoft-cuts-ads-per-page-35-in-its-new-discover-feed/"},
+        {"n": 3, "name": "The Desk, Nielsen One and Microsoft", "url": "https://thedesk.net/2026/12/nielsen-one-microsoft-advertising-measurement-partnership/"}
+      ]
+    },
+    "t-consolidation": {
+      "title": "Ad tech consolidation",
+      "background": "Independent ad tech is consolidating as margins tighten. Buyers are filling specific gaps such as CTV insertion, data and identity, rather than buying scale.",
+      "timeline": [
+        {"date": "2025-08", "text": "The Trade Desk classifies SSPs as resellers and shifts spend to OpenPath", "source": "AdExchanger", "url": "https://www.adexchanger.com/programmatic/pubmatic-is-all-in-on-agentic-ai/"},
+        {"date": "2026-11", "text": "The Trade Desk says it is considering M&A more actively", "source": "Digiday", "url": "https://digiday.com/media/ad-tech-briefing-ad-tech-consolidation-in-2027-is-shaping-up-to-be-a-buyers-market/"},
+        {"date": "2026-12-08", "text": "Magnite agrees to buy Yospace; Zeta Global agrees to buy Tealium for up to $725m", "source": "Digiday", "url": "https://digiday.com/media/ad-tech-briefing-ad-tech-consolidation-in-2027-is-shaping-up-to-be-a-buyers-market/"},
+        {"date": "2026-12-16", "text": "AppLovin makes a binding offer for Criteo", "source": "PPC Land", "url": "https://ppc.land/applovin-bids-1-5bn-for-criteo-as-google-walls-off-search-results-past-30/"}
+      ],
+      "whatsNext": ["Early January: Magnite and Yospace deal expected to close", "29 December: Criteo shareholder vote"],
+      "players": ["Magnite", "Yospace", "Zeta Global", "Tealium", "AppLovin", "Criteo", "The Trade Desk"],
+      "suggested": [
+        {"q": "Is this a pattern or noise?", "a": "Three deals in about two weeks, plus The Trade Desk saying it is weighing M&A more actively [1][2]. Digiday frames 2027 as a buyer's market for ad tech M&A [1].", "cites": [1, 2]},
+        {"q": "What could it mean for independent SSPs?", "a": "The coverage points to buyers filling specific technology gaps such as CTV ad insertion [1]. For an independent sell-side platform that can mean more price pressure on niche vendors and more potential partners or targets. That second sentence is analysis, not reported fact.", "cites": [1]}
+      ],
+      "refs": [
+        {"n": 1, "name": "Digiday, 15 Dec 2026", "url": "https://digiday.com/media/ad-tech-briefing-ad-tech-consolidation-in-2027-is-shaping-up-to-be-a-buyers-market/"},
+        {"n": 2, "name": "PPC Land, 16 Dec 2026", "url": "https://ppc.land/applovin-bids-1-5bn-for-criteo-as-google-walls-off-search-results-past-30/"}
+      ]
+    },
+    "t-aisearch": {
+      "title": "AI search and publisher traffic",
+      "background": "Media.net's revenue depends on its publishers' traffic. AI answers in search reduce clicks to publisher sites, which shrinks the impressions available to monetize.",
+      "timeline": [
+        {"date": "2025-12", "text": "Google Search page views to publishers down 34% and Discover down 15% versus December 2024 (Chartbeat)", "source": "Axios", "url": "https://www.axios.com/2026/03/17/chartbeat-search-traffic-ai-chatbots"},
+        {"date": "2026-01", "text": "Publishers expect search traffic to fall 43% on average over three years", "source": "Press Gazette, Reuters Institute report", "url": "https://pressgazette.co.uk/media-audience-and-business-data/google-traffic-down-2025-trends-report-2026/"},
+        {"date": "2026-07", "text": "AOP study: search traffic to leading UK publishers set to halve by Q3 2027", "source": "Press Gazette", "url": "https://pressgazette.co.uk/comment-analysis/google-search-traffic-to-leading-uk-publishers-set-to-halve-by-q3-2027/"},
+        {"date": "2026-12-16", "text": "Sign-in wall for signed-out users from results page 4; AI Overviews citations shift; January core update preannounced", "source": "PPC Land", "url": "https://ppc.land/applovin-bids-1-5bn-for-criteo-as-google-walls-off-search-results-past-30/"}
+      ],
+      "whatsNext": ["January 2027: Google core update focused on freshness", "15 January: Cloudflare AI page sharing on by default"],
+      "players": ["Google", "Publishers", "Chartbeat", "Cloudflare"],
+      "suggested": [
+        {"q": "How big is the traffic drop?", "a": "Chartbeat data reported by Axios shows Google Search page views to publishers fell 34% from December 2024 to December 2025, with Discover down 15% [1]. A UK study projects search traffic to leading UK publishers halving by Q3 2027 [2].", "cites": [1, 2]},
+        {"q": "Does the sign-in wall affect our publishers?", "a": "It only applies from results page 4 for signed-out users [3]. Most publisher clicks come from the first pages, so the direct effect is likely small; the bigger signal is Google continuing to change access to results. The second sentence is analysis.", "cites": [3]}
+      ],
+      "refs": [
+        {"n": 1, "name": "Axios, 17 Mar 2026", "url": "https://www.axios.com/2026/03/17/chartbeat-search-traffic-ai-chatbots"},
+        {"n": 2, "name": "Press Gazette, 20 Jul 2026", "url": "https://pressgazette.co.uk/comment-analysis/google-search-traffic-to-leading-uk-publishers-set-to-halve-by-q3-2027/"},
+        {"n": 3, "name": "PPC Land, 16 Dec 2026", "url": "https://ppc.land/applovin-bids-1-5bn-for-criteo-as-google-walls-off-search-results-past-30/"}
+      ]
+    },
+    "t-googleadtech": {
+      "title": "US v. Google ad tech case",
+      "background": "The case decides how Google's ad server (DFP) and exchange (AdX) must work with rivals. Remedies that open AdX to Prebid and rival ad servers could change how exchanges like Media.net's compete for publisher inventory.",
+      "timeline": [
+        {"date": "2025-04", "text": "Court finds Google illegally monopolized two ad tech markets", "source": "Courthouse News", "url": "https://www.courthousenews.com/articles/google-dodges-antitrust-breakup-of-ad-tech-business"},
+        {"date": "2025-11-21", "text": "Closing arguments in the remedies trial", "source": "PPC Land", "url": "https://ppc.land/doj-seeks-6-months-google-12-to-open-its-ad-exchange-to-rivals/"},
+        {"date": "2026-09-02", "text": "No AdX sale; behavioural remedies including Prebid integration, auction data and a six-year monitor", "source": "US Department of Justice", "url": "https://justice.gov/opa/pr/department-justice-again-wins-substantial-relief-against-google"},
+        {"date": "2026-10-02", "text": "Bracketed proposed final judgment filed; deadlines disputed, 6 vs 12 months", "source": "PPC Land", "url": "https://ppc.land/doj-seeks-6-months-google-12-to-open-its-ad-exchange-to-rivals/"},
+        {"date": "2026-12", "text": "No final judgment reported in our sources since October", "source": "Daybreak thread check", "url": ""}
+      ],
+      "whatsNext": ["Judge chooses between the bracketed versions", "Effective Date 60 days after entry", "Main technical remedies within about 12 to 15 months; appeal likely"],
+      "players": ["US Department of Justice", "Google", "Judge Leonie Brinkema", "Prebid.org", "Publishers"],
+      "suggested": [
+        {"q": "What did the court actually order?", "a": "No forced sale of AdX. Instead, behavioural remedies: Google must integrate AdX and DFP with Prebid, let AdX bid into rival ad servers, provide auction data so publishers can verify winners, and accept a monitor for six years [1][2].", "cites": [1, 2]},
+        {"q": "When will changes take effect?", "a": "Not yet. The judge still has to choose between the bracketed versions; the Effective Date is 60 days after entry, and the main technical remedies follow within about 12 to 15 months. An appeal could delay this [2].", "cites": [2]}
+      ],
+      "refs": [
+        {"n": 1, "name": "US Department of Justice, 2 Sep 2026", "url": "https://justice.gov/opa/pr/department-justice-again-wins-substantial-relief-against-google"},
+        {"n": 2, "name": "PPC Land, 6 Oct 2026", "url": "https://ppc.land/doj-seeks-6-months-google-12-to-open-its-ad-exchange-to-rivals/"}
+      ]
+    },
+    "t-dpdp": {
+      "title": "India DPDP Act roll-out",
+      "background": "India's data protection law is phasing in over 18 months. Media.net has large teams in Mumbai, Pune and Bangalore, so its Indian entities and India-facing products need to be ready by May 2027.",
+      "timeline": [
+        {"date": "2025-11-13", "text": "DPDP Rules notified by MeitY", "source": "Mondaq", "url": "https://www.mondaq.com/building-the-consent-layer-consent-managers-under-the-dpdp-rules-2025/1832140"},
+        {"date": "2026-11-13", "text": "Consent manager registration framework comes into force", "source": "PIB", "url": "https://www.pib.gov.in/PressReleasePage.aspx?PRID=2336151"},
+        {"date": "2026-11-14", "text": "Registration portal opens; minimum net worth ₹2 crore", "source": "PIB", "url": "https://www.pib.gov.in/PressReleasePage.aspx?PRID=2336151"}
+      ],
+      "whatsNext": ["13 May 2027: substantive compliance for data fiduciaries"],
+      "players": ["MeitY", "Data Protection Board of India", "Consent managers", "Data fiduciaries"],
+      "suggested": [
+        {"q": "What is due by May 2027?", "a": "Substantive obligations for data fiduciaries, such as notice and consent requirements, start on 13 May 2027 [3]. Consent manager registration, which opened in November, mainly affects companies that want to become consent managers [1][2].", "cites": [1, 2, 3]}
+      ],
+      "refs": [
+        {"n": 1, "name": "PIB, 14 Nov 2026", "url": "https://www.pib.gov.in/PressReleasePage.aspx?PRID=2336151"},
+        {"n": 2, "name": "GKToday (Hindi), 14 Nov 2026", "url": "https://www.gktoday.in/hindi/%e0%a4%a1%e0%a5%87%e0%a4%9f%e0%a4%be-%e0%a4%b8%e0%a4%b9%e0%a4%ae%e0%a4%a4%e0%a4%bf-%e0%a4%b5%e0%a5%8d%e0%a4%af%e0%a4%b5%e0%a4%b8%e0%a5%8d%e0%a4%a5%e0%a4%be-%e0%a4%95%e0%a5%80-%e0%a4%b6%e0%a5%81/"},
+        {"n": 3, "name": "MojoAuth, DPDP timeline", "url": "https://mojoauth.com/blog/india-dpdp-consent-managers-november-2026"}
+      ]
+    },
+    "t-curation": {
+      "title": "Curation and containerization",
+      "background": "Sell-side platforms are bringing buyer decisioning inside their own platforms (containerization and curation) to win spend directly.",
+      "timeline": [
+        {"date": "2025-08", "text": "The Trade Desk classifies SSPs as resellers, pushing SSPs toward curation", "source": "AdExchanger", "url": "https://www.adexchanger.com/programmatic/pubmatic-is-all-in-on-agentic-ai/"},
+        {"date": "2026-12-02", "text": "PubMatic, inPowered AI and Bedrock report 3x paid impressions at 80% lower eCPM", "source": "ExchangeWire", "url": "https://www.exchangewire.com/blog/2026/12/02/pubmatic-inpowered-ai-bedrock-platform-tripled-paid-impressions-on-curated-inventory-through-integrated-containerisation/"}
+      ],
+      "whatsNext": ["Watch for independent results on containerized decisioning"],
+      "players": ["PubMatic", "inPowered AI", "Bedrock Platform", "The Trade Desk"],
+      "suggested": [
+        {"q": "Should we trust the 3x claim?", "a": "It is a company-reported head-to-head result from a joint announcement [1]. Treat it as a vendor claim until independent data appears.", "cites": [1]}
+      ],
+      "refs": [
+        {"n": 1, "name": "ExchangeWire, 2 Dec 2026", "url": "https://www.exchangewire.com/blog/2026/12/02/pubmatic-inpowered-ai-bedrock-platform-tripled-paid-impressions-on-curated-inventory-through-integrated-containerisation/"}
+      ]
+    }
+  }
+}

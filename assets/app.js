@@ -1,0 +1,909 @@
+/* Daybreak: leadership brief prototype configured for Media.net.
+   One file, no framework. Routes: #/ home, #/exec, #/story/:id, #/desk, #/data, #/dev */
+(() => {
+  'use strict';
+
+  // ---------- utilities ----------
+  const $ = (sel, el = document) => el.querySelector(sel);
+  const $$ = (sel, el = document) => [...el.querySelectorAll(sel)];
+  const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  function fmtDate(d) {
+    if (!d) return '';
+    const m = String(d).match(/^(\d{4})-(\d{2})(?:-(\d{2}))?/);
+    if (!m) return esc(d);
+    return m[3] ? `${Number(m[3])} ${MONTHS[Number(m[2]) - 1]} ${m[1]}` : `${MONTHS[Number(m[2]) - 1]} ${m[1]}`;
+  }
+  function fmtTime(iso) {
+    try { const d = new Date(iso); return d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }); } catch { return ''; }
+  }
+  let toastTimer;
+  function toast(msg) {
+    const t = $('#toast'); t.textContent = msg; t.classList.add('show');
+    clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('show'), 2200);
+  }
+  async function api(path, opts = {}, ms = 25000) {
+    const ctrl = new AbortController(); const t = setTimeout(() => ctrl.abort(), ms);
+    try {
+      const r = await fetch(path, { ...opts, signal: ctrl.signal, headers: { 'content-type': 'application/json', ...(opts.headers || {}) } });
+      const text = await r.text();
+      let data; try { data = JSON.parse(text); } catch { data = { error: 'Not JSON', raw: text.slice(0, 200) }; }
+      return { ok: r.ok, status: r.status, data };
+    } catch (e) { return { ok: false, status: 0, data: { error: e.name === 'AbortError' ? 'Timed out' : e.message } }; }
+    finally { clearTimeout(t); }
+  }
+
+  // ---------- local store (per browser, shared across tabs) ----------
+  const KEY = 'daybreak.v1';
+  const DEFAULT_RULES = { cap: 5, flagSeconds: 5, liveTierMax: 2, protectedBadPress: true, protectedRegulatory: true, protectedPartner: true };
+  function loadStore() {
+    try { return { swipes: [], flags: [], corrections: [], approvals: {}, edits: {}, liveCards: [], sourcesOff: {}, rules: { ...DEFAULT_RULES }, persona: 'ceo', mode: 'swipe', onboarded: false, ...JSON.parse(localStorage.getItem(KEY) || '{}') }; }
+    catch { return { swipes: [], flags: [], corrections: [], approvals: {}, edits: {}, liveCards: [], sourcesOff: {}, rules: { ...DEFAULT_RULES }, persona: 'ceo', mode: 'swipe', onboarded: false }; }
+  }
+  let store = loadStore();
+  function save() { try { localStorage.setItem(KEY, JSON.stringify(store)); } catch {} }
+  window.addEventListener('storage', e => { if (e.key === KEY) { store = loadStore(); if (['exec', 'desk'].includes(currentRoute().name)) render(); } });
+
+  // ---------- app state ----------
+  const S = { data: null, sources: [], health: null, live: null, liveLoading: false, batch: null, idx: 0, deckKey: '', lastFlagged: null, answers: {} };
+
+  async function boot() {
+    const [snap, src] = await Promise.all([fetch('/data/snapshot.json').then(r => r.json()), fetch('/data/sources.json').then(r => r.json())]);
+    S.data = snap; S.sources = src;
+    window.addEventListener('hashchange', render);
+    document.addEventListener('keydown', onKey);
+    render();
+    api('/api/health', {}, 8000).then(r => { if (r.ok) { S.health = r.data; if (['home', 'dev'].includes(currentRoute().name)) render(); } });
+    loadLive(false);
+  }
+
+  async function loadLive(force) {
+    if (S.liveLoading) return; S.liveLoading = true;
+    const r = await api('/api/live?limit=20' + (force ? `&t=${Date.now()}` : ''), {}, 30000);
+    S.liveLoading = false;
+    S.live = r.ok ? r.data : { error: r.data?.error || `HTTP ${r.status}`, stories: [] };
+    const name = currentRoute().name;
+    if (['exec', 'desk', 'dev'].includes(name)) render();
+  }
+
+  // ---------- routing ----------
+  function currentRoute() {
+    const h = location.hash.replace(/^#\/?/, '');
+    const [path, qs] = h.split('?');
+    const parts = path.split('/').filter(Boolean);
+    const params = Object.fromEntries(new URLSearchParams(qs || ''));
+    return { name: parts[0] || 'home', id: parts[1], params };
+  }
+  function render() {
+    if (!S.data) return;
+    const r = currentRoute();
+    $$('.tabs a').forEach(a => a.classList.toggle('on', a.dataset.route === (r.name === 'story' ? 'exec' : r.name)));
+    const app = $('#app');
+    app.className = r.name === 'exec' || r.name === 'story' ? 'exec-main' : '';
+    const views = { home: viewHome, exec: viewExec, story: viewStory, desk: viewDesk, data: viewData, dev: viewDev };
+    (views[r.name] || viewHome)(app, r);
+  }
+
+  // ---------- data helpers ----------
+  const watchlist = () => store.watchlist || S.data.watchlist;
+  const personas = () => (store.people || S.data.personas);
+  const persona = () => personas().find(p => p.id === store.persona) || personas()[0];
+  const rules = () => ({ ...DEFAULT_RULES, ...(store.rules || {}) });
+  const EVENT_W = { 'Deal': 1, 'Ruling': 0.95, 'Regulation in force': 0.95, 'Regulatory action': 0.95, 'Platform change': 0.85, 'Partner strategy': 0.85, 'Market shift': 0.8, 'Product claim': 0.7, 'Product change': 0.75 };
+  const LEVEL_PTS = { 1: 100, 2: 80, 3: 60, 4: 50, 5: 40 };
+
+  function withEdits(card) {
+    const e = store.edits[card.id];
+    return e ? { ...card, headline: e.headline || card.headline, bullets: e.bullets?.length ? e.bullets : card.bullets, edited: true } : card;
+  }
+  function scoreCard(card) {
+    const wl = watchlist();
+    const entW = (card.entities || []).reduce((s, id) => s + ((wl.find(w => w.id === id) || {}).weight || 0), 0);
+    const entity = Math.min(1, entW / 4);
+    const event = EVENT_W[card.eventType] || 0.6;
+    const minTier = Math.min(...(card.sources || [{ tier: 3 }]).map(s => s.tier || 3));
+    const source = minTier === 1 ? 1 : minTier === 2 ? 0.9 : 0.75;
+    const exclusivity = card.exclusivity === 'High' ? 0.1 : card.exclusivity === 'Medium' ? 0.05 : 0;
+    const score = Math.min(1, entity * event * source + exclusivity);
+    return { score: Math.round(score * 100) / 100, entity: Math.round(entity * 100) / 100, event, source, exclusivity };
+  }
+  function liveToCard(s) {
+    const wl = watchlist();
+    const ents = wl.filter(w => (s.entities || []).includes(w.name));
+    const fn = [...new Set(ents.flatMap(e => e.functions || []))].filter(f => f !== 'All');
+    return {
+      id: s.id, status: 'pending', kind: 'New', level: s.level || 5, live: true,
+      seenAt: s.date ? fmtTime(s.date) : 'just now',
+      headline: s.headline, bullets: ['Publisher headline and link only until Comms approves'],
+      connected: (s.entities || []).join(', '), functions: fn.length ? fn : ['CEO'], entities: ents.map(e => e.id),
+      eventType: s.eventType, singleSource: s.singleSource, translatedFrom: s.translated ? s.language : null,
+      protected: /Regulation/.test(s.eventType || ''), score: s.score, parts: s.parts,
+      sources: [{ name: s.source, title: s.headline, url: s.url, date: s.date, tier: s.tier, open: true }, ...(s.others || []).map(o => ({ name: o.source, title: o.title, url: o.url, tier: 3, open: true }))],
+      summary: s.summary,
+    };
+  }
+  function allCards() {
+    const base = S.data.cards.map(withEdits);
+    const liveCards = (store.liveCards || []).map(withEdits);
+    return [...liveCards, ...base];
+  }
+  function cardStatus(card) {
+    const a = store.approvals[card.id];
+    if (a === 'killed') return 'killed';
+    if (a === 'approved') return 'approved';
+    return card.status;
+  }
+  function pendingCards() {
+    const liveOk = S.live && !S.live.error && (S.live.stories || []).length;
+    const r = rules();
+    const fromLive = liveOk ? S.live.stories.filter(s => (s.tier || 3) <= Math.max(r.liveTierMax, 2) || s.score >= 0.6).slice(0, 3).map(liveToCard) : [];
+    const snap = allCards().filter(c => c.status === 'pending');
+    const list = fromLive.length ? fromLive : snap;
+    return list.filter(c => !store.approvals[c.id]);
+  }
+  function relevance(card, p) {
+    if (p.id === 'ceo') return 15;
+    return (card.functions || []).some(f => p.functions.includes(f)) ? 15 : 0;
+  }
+  function buildFeed() {
+    const p = persona();
+    const r = rules();
+    const cards = allCards();
+    const approved = cards.filter(c => cardStatus(c) === 'approved');
+    const eligible = approved.filter(c => p.id === 'ceo' || c.level <= 2 || relevance(c, p) > 0);
+    const ranked = eligible.map(c => ({ c, pts: LEVEL_PTS[c.level] + relevance(c, p) + scoreCard(c).score * 10 })).sort((a, b) => b.pts - a.pts).map(x => x.c);
+    const cap = Number(r.cap) || 5;
+    const top = ranked.slice(0, cap);
+    const more = [...ranked.slice(cap), ...approved.filter(c => !eligible.includes(c))];
+    const corrections = (store.corrections || []).map(x => ({ id: 'fix-' + x.id, status: 'correction', kind: 'Correction', headline: `Correction: ${x.headline}`, bullets: [x.text], connected: 'Issued by the Comms desk', functions: [], sources: [], correctionOf: x.cardId, ts: x.ts }));
+    const pending = pendingCards();
+    const earlier = cards.filter(c => cardStatus(c) === 'earlier');
+    return { corrections, top, more, pending, earlier, all: [...corrections, ...top, ...pending, ...earlier] };
+  }
+
+  // ---------- card rendering ----------
+  const STATUS_LABEL = { approved: 'Approved today', pending: 'Just came up, awaiting approval', earlier: 'Earlier', correction: 'Correction from Comms' };
+  function cardHTML(card, opts = {}) {
+    const st = card.status === 'correction' ? 'correction' : (opts.status || cardStatus(card));
+    let label = STATUS_LABEL[st] || '';
+    if (st === 'approved' && card.live) label = `Approved today, first seen live at ${esc(card.seenAt)}`;
+    if (st === 'approved' && card.status === 'pending' && !card.live) label = `Approved today, first seen live at ${esc(card.seenAt)}`;
+    if (st === 'pending') label = `Awaiting approval, seen ${esc(card.seenAt || 'recently')}`;
+    if (st === 'earlier') label = esc(card.earlierLabel || 'Earlier');
+    const pills = [];
+    if (card.kind === 'New') pills.push('<span class="pill blue">New</span>');
+    if (card.kind === 'Update') pills.push('<span class="pill accent">Update</span>');
+    if (card.kind === 'Pattern') pills.push(`<span class="pill accent">Pattern${card.patternNote ? ': ' + esc(card.patternNote) : ''}</span>`);
+    if (card.translatedFrom) pills.push(`<span class="pill"><i class="ti ti-language" aria-hidden="true"></i>Translated from ${esc(card.translatedFrom)}</span>`);
+    if (card.singleSource) pills.push('<span class="pill">Single source</span>');
+    if (card.protected && st === 'pending') pills.push('<span class="pill fix"><i class="ti ti-bell" aria-hidden="true"></i>On-call analyst alerted</span>');
+    if (card.edited) pills.push('<span class="pill">Edited by Comms</span>');
+    const srcs = (card.sources || []);
+    const open = srcs.find(s => s.open) || srcs[0];
+    const sc = scoreCard(card);
+    return `
+      <div class="status"><span class="dot" aria-hidden="true"></span><span>${label}</span></div>
+      ${pills.length ? `<div class="meta" style="margin-top:8px">${pills.join('')}</div>` : ''}
+      <h3 class="headline">${esc(card.headline)}</h3>
+      ${card.previously ? `<div class="prev"><b>Previously:</b> ${esc(card.previously)}</div>${card.kind === 'Update' ? '<div class="small" style="font-weight:600;margin-bottom:4px">New since then</div>' : ''}` : ''}
+      <ul>${(card.bullets || []).map(b => `<li>${esc(b)}</li>`).join('')}</ul>
+      ${card.connected ? `<div class="conn"><i class="ti ti-link" aria-hidden="true"></i> Connected to: ${esc(card.connected)}</div>` : ''}
+      ${(card.functions || []).length ? `<div class="meta">${card.functions.map(f => `<span class="pill">${esc(f)}</span>`).join('')}</div>` : ''}
+      ${srcs.length ? `<div class="src">${srcs.length} source${srcs.length > 1 ? 's' : ''}. Main link: ${open ? `<a href="${esc(open.url)}" target="_blank" rel="noopener">${esc(open.name)}</a>${open.open === false ? ' (may be paywalled)' : ''}` : ''}</div>` : ''}
+      ${opts.noActions ? '' : `<div class="actions">
+        ${card.threadId ? `<button class="small" data-act="story" data-thread="${esc(card.threadId)}" data-card="${esc(card.id)}"><i class="ti ti-timeline" aria-hidden="true"></i>Story so far</button>` : ''}
+        ${card.status !== 'correction' ? `<button class="small" data-act="why"><i class="ti ti-info-circle" aria-hidden="true"></i>Why this card</button>` : ''}
+      </div>
+      <div class="why" hidden>
+        <table>
+          <tr><td>Priority level</td><td>${esc(card.level)}: ${esc((S.data.levels.find(l => l.level === card.level) || {}).name || '')}</td></tr>
+          <tr><td>Watchlist match</td><td>${sc.entity} (${esc((card.entities || []).map(id => (watchlist().find(w => w.id === id) || {}).name || id).join(', ') || 'none')})</td></tr>
+          <tr><td>Event type</td><td>${esc(card.eventType || 'Other')} (${sc.event})</td></tr>
+          <tr><td>Source strength</td><td>${sc.source}</td></tr>
+          <tr><td>Exclusivity bonus</td><td>${sc.exclusivity}</td></tr>
+          <tr><td><b>Score</b></td><td><b>${sc.score}</b></td></tr>
+        </table>
+        <div class="tiny muted" style="margin-top:6px">Outlet counts are only used to merge duplicates, never to raise a score.</div>
+      </div>`}`;
+  }
+  function wireCardActions(root) {
+    $$('[data-act="why"]', root).forEach(b => b.addEventListener('click', e => { e.stopPropagation(); const w = b.closest('.card').querySelector('.why'); w.hidden = !w.hidden; }));
+    $$('[data-act="story"]', root).forEach(b => b.addEventListener('click', e => { e.stopPropagation(); location.hash = `#/story/${b.dataset.thread}?card=${b.dataset.card}`; }));
+  }
+
+  // ---------- executive view ----------
+  function viewExec(app) {
+    const feed = buildFeed();
+    const p = persona();
+    const key = feed.all.map(c => c.id).join('|') + p.id;
+    if (key !== S.deckKey) { S.deckKey = key; if (S.idx > feed.all.length) S.idx = 0; }
+    const seenApproved = Math.min(S.idx, feed.corrections.length + feed.top.length);
+    const mins = Math.max(1, Math.round((feed.top.length * 20 + feed.pending.length * 8) / 60));
+    app.innerHTML = `
+      <div class="exec-wrap">
+        <section class="phone" aria-label="Executive brief">
+          <div class="phone-head">
+            <div>
+              <h2>Morning brief</h2>
+              <div class="tiny muted">${esc(S.data.meta.briefLabel)}, ${esc(p.time)} ${esc(p.tz)}</div>
+            </div>
+            <label class="sr-only" for="personaSel">Viewing as</label>
+            <select id="personaSel" class="persona-select">${personas().map(x => `<option value="${x.id}" ${x.id === p.id ? 'selected' : ''}>${esc(x.title)}, ${esc(x.region)}</option>`).join('')}</select>
+          </div>
+          <div class="spread">
+            <div class="progress">
+              ${feed.corrections.length ? `<span class="pill fix">${feed.corrections.length} correction</span>` : ''}
+              <span class="pill ok">${feed.top.length} approved</span>
+              <span class="pill wait">${feed.pending.length} awaiting</span>
+              <span class="pill old">${feed.earlier.length} earlier</span>
+              <span class="pill">about ${mins} min</span>
+            </div>
+            <div class="modebar" role="group" aria-label="View mode">
+              <button data-mode="swipe" class="${store.mode !== 'list' ? 'on' : ''}">Swipe</button>
+              <button data-mode="list" class="${store.mode === 'list' ? 'on' : ''}">List</button>
+            </div>
+          </div>
+          <div id="deck"></div>
+        </section>
+        <aside class="exec-side">
+          <div class="panel">
+            <h3>What you are looking at</h3>
+            <p class="small muted">One feed, sorted by status. Green cards were approved by Comms this morning. Yellow cards just came up from trusted sources and have no AI text yet. Grey cards happened earlier and are still unread.</p>
+            <div class="row" style="margin-top:8px"><span class="pill ok">Approved</span><span class="pill wait">Awaiting approval</span><span class="pill old">Earlier</span><span class="pill fix">Correction</span></div>
+          </div>
+          <div class="panel">
+            <h3>Gestures</h3>
+            <table class="t small"><tr><td><i class="ti ti-arrow-right"></i> Right</td><td>New to me</td></tr><tr><td><i class="ti ti-arrow-left"></i> Left</td><td>Already knew</td></tr><tr><td><i class="ti ti-arrow-up"></i> Up</td><td>Share with a colleague</td></tr><tr><td><i class="ti ti-arrow-down"></i> Down</td><td>Flag, reason optional, never blocks</td></tr></table>
+            <p class="tiny muted" style="margin-top:8px">Keyboard works too. Swipes never reorder anyone's brief; they feed the weekly source report on the Comms desk.</p>
+          </div>
+          <div class="panel">
+            <h3>Why ${esc(p.title)} sees these cards</h3>
+            <p class="small muted">${p.id === 'ceo' ? 'All functions are eligible, but only the top ' + (rules().cap) + ' make the deck, ordered by the priority ladder: anything naming Media.net, revenue-critical partners, competitors\' strategic moves, binding regulation, then market patterns.' : 'Cards tagged ' + esc(p.functions.join(', ')) + ' plus anything company-critical (levels 1 and 2). Everyone shares the same approved pool, so leaders work from the same facts.'}</p>
+            ${feed.more.length ? `<p class="small" style="margin-top:6px">${feed.more.length} more approved card${feed.more.length > 1 ? 's' : ''} sit in List view under "More approved today".</p>` : ''}
+          </div>
+        </aside>
+      </div>
+      <div class="flagbar" id="flagbar" aria-live="polite">
+        <div class="spread"><span class="small"><b>Flagged.</b> Add a reason? Optional, keep swiping.</span><button class="ghost small" id="flagClose" aria-label="Close"><i class="ti ti-x"></i></button></div>
+        <div class="chips">${['Late', 'Maybe wrong', 'Unverified', 'Not for my role', 'Not for our company'].map(x => `<button data-reason="${x}">${x}</button>`).join('')}</div>
+      </div>`;
+    $('#personaSel').addEventListener('change', e => { store.persona = e.target.value; save(); S.idx = 0; render(); });
+    $$('.modebar button').forEach(b => b.addEventListener('click', () => { store.mode = b.dataset.mode; save(); render(); }));
+    $$('#flagbar [data-reason]').forEach(b => b.addEventListener('click', () => {
+      const f = store.flags.find(x => x.id === S.lastFlagged);
+      if (f) { f.reason = b.dataset.reason; save(); }
+      $('#flagbar').classList.remove('show'); toast('Reason sent to the Comms desk');
+    }));
+    $('#flagClose').addEventListener('click', () => $('#flagbar').classList.remove('show'));
+    if (store.mode === 'list') renderList(feed); else renderDeck(feed);
+  }
+
+  function renderDeck(feed) {
+    const deck = $('#deck');
+    const cards = feed.all;
+    if (S.idx >= cards.length) {
+      const own = store.swipes.filter(s => s.persona === persona().id);
+      const n = own.filter(s => s.dir === 'new').length, k = own.filter(s => s.dir === 'knew').length, sh = own.filter(s => s.dir === 'share').length, fl = own.filter(s => s.dir === 'flag').length;
+      deck.innerHTML = `<div class="endcard">
+        <i class="ti ti-circle-check" style="font-size:30px;color:var(--ok-dot)" aria-hidden="true"></i>
+        <h2 style="margin-top:6px">All caught up</h2>
+        <p class="small muted">${n} new to you, ${k} already knew, ${sh} shared, ${fl} flagged</p>
+        <p class="tiny muted">Your swipes never reorder anyone's brief. They feed the weekly source report.</p>
+        <div class="row" style="justify-content:center;margin-top:10px"><button id="again"><i class="ti ti-refresh"></i>Start again</button><button id="toList">See as a list</button></div>
+      </div>`;
+      $('#again').addEventListener('click', () => { S.idx = 0; render(); });
+      $('#toList').addEventListener('click', () => { store.mode = 'list'; save(); render(); });
+      return;
+    }
+    const showTutorial = !store.onboarded;
+    deck.innerHTML = `<div class="stage" id="stage"></div>
+      <div class="controls">
+        <button data-go="knew" aria-label="Already knew"><i class="ti ti-arrow-left"></i>Knew it</button>
+        <button data-go="flag" aria-label="Flag"><i class="ti ti-arrow-down"></i>Flag</button>
+        <button data-go="share" aria-label="Share"><i class="ti ti-arrow-up"></i>Share</button>
+        <button data-go="new" aria-label="New to me"><i class="ti ti-arrow-right"></i>New to me</button>
+      </div>
+      <div class="hint" id="hint">Card ${S.idx + 1} of ${cards.length}</div>`;
+    const stage = $('#stage');
+    if (cards[S.idx + 1]) {
+      const u = document.createElement('div'); u.className = `card under ${statusClass(cards[S.idx + 1])}`; u.innerHTML = cardHTML(cards[S.idx + 1], { noActions: true }); stage.appendChild(u);
+    }
+    const top = document.createElement('div');
+    top.className = `card ${statusClass(cards[S.idx])}`;
+    top.innerHTML = cardHTML(cards[S.idx]);
+    top.tabIndex = 0;
+    stage.appendChild(top);
+    wireCardActions(top);
+    attachDrag(top);
+    if (showTutorial) {
+      const t = document.createElement('div');
+      t.className = 'card static'; t.style.position = 'absolute'; t.style.inset = '0'; t.style.zIndex = '5'; t.style.background = 'rgba(255,255,255,.97)'; t.style.borderColor = 'var(--line)';
+      t.innerHTML = `<h2>Four moves</h2><p class="small muted">Read a card, then swipe it away. The buttons below do the same.</p>
+        <table class="t"><tr><td><i class="ti ti-arrow-right"></i> Right</td><td>New to me</td></tr><tr><td><i class="ti ti-arrow-left"></i> Left</td><td>Already knew</td></tr><tr><td><i class="ti ti-arrow-up"></i> Up</td><td>Share</td></tr><tr><td><i class="ti ti-arrow-down"></i> Down</td><td>Flag it. A reason is optional and never stops you.</td></tr></table>
+        <p class="small muted">Tap "Story so far" on any card for the background, a timeline and an ask box.</p>
+        <button class="primary" id="gotit" style="margin-top:8px">Got it</button>`;
+      stage.appendChild(t);
+      $('#gotit').addEventListener('click', () => { store.onboarded = true; save(); t.remove(); });
+    }
+    $$('[data-go]', deck).forEach(b => b.addEventListener('click', () => go(b.dataset.go)));
+  }
+  function statusClass(c) { return c.status === 'correction' ? 'correction' : cardStatus(c); }
+
+  function renderList(feed) {
+    const deck = $('#deck');
+    const sec = (title, list) => list.length ? `<div class="list-section">${title}</div>${list.map(c => `<div class="card static ${statusClass(c)}" data-id="${esc(c.id)}">${cardHTML(c)}</div>`).join('')}` : '';
+    deck.innerHTML = sec('Corrections', feed.corrections) + sec('Approved today', feed.top) + sec('Just came up, awaiting approval', feed.pending) + sec('Earlier, still unread', feed.earlier) + sec('More approved today', feed.more);
+    wireCardActions(deck);
+  }
+
+  function attachDrag(el) {
+    let sx = 0, sy = 0, dx = 0, dy = 0, on = false, moved = false;
+    el.addEventListener('pointerdown', e => {
+      if (e.target.closest('button, a')) return;
+      on = true; moved = false; sx = e.clientX; sy = e.clientY; el.style.transition = 'none';
+      try { el.setPointerCapture(e.pointerId); } catch {}
+    });
+    el.addEventListener('pointermove', e => {
+      if (!on) return; dx = e.clientX - sx; dy = e.clientY - sy;
+      if (Math.abs(dx) + Math.abs(dy) > 6) moved = true;
+      el.style.transform = `translate(${dx}px, ${dy}px) rotate(${dx / 22}deg)`;
+      const h = $('#hint'); if (h) h.textContent = dx > 60 ? 'Release: new to me' : dx < -60 ? 'Release: already knew' : dy < -60 ? 'Release: share' : dy > 60 ? 'Release: flag' : `Card ${S.idx + 1}`;
+    });
+    const end = () => {
+      if (!on) return; on = false;
+      if (dx > 90) go('new'); else if (dx < -90) go('knew'); else if (dy < -80) go('share'); else if (dy > 80) go('flag');
+      else { el.style.transition = 'transform .2s ease'; el.style.transform = ''; }
+      dx = 0; dy = 0;
+    };
+    el.addEventListener('pointerup', end); el.addEventListener('pointercancel', end);
+  }
+
+  function go(dir) {
+    const feed = buildFeed();
+    const card = feed.all[S.idx]; if (!card) return;
+    const el = $('#stage .card:not(.under):not(.static)');
+    const p = persona();
+    const rec = { id: `${Date.now()}-${Math.random().toString(36).slice(2, 6)}`, cardId: card.id, headline: card.headline, dir, persona: p.id, kind: card.kind, level: card.level, group: groupOf(card), ts: new Date().toISOString() };
+    store.swipes.push(rec);
+    if (dir === 'flag') { store.flags.push({ ...rec, reason: null, status: 'open' }); S.lastFlagged = rec.id; }
+    save();
+    if (dir === 'share') { try { if (navigator.share && card.sources?.[0]?.url) navigator.share({ title: card.headline, url: card.sources[0].url }).catch(() => {}); } catch {} toast('Shared with a colleague (demo)'); }
+    if (dir === 'new') toast('Marked new to you');
+    if (dir === 'knew') toast('Marked already knew');
+    if (dir === 'flag') { const fb = $('#flagbar'); fb.classList.add('show'); clearTimeout(S.flagTimer); S.flagTimer = setTimeout(() => fb.classList.remove('show'), (rules().flagSeconds || 5) * 1000); }
+    if (el) {
+      el.style.transition = 'transform .25s ease, opacity .25s ease';
+      el.style.transform = dir === 'new' ? 'translate(420px,0) rotate(14deg)' : dir === 'knew' ? 'translate(-420px,0) rotate(-14deg)' : dir === 'share' ? 'translate(0,-560px)' : 'translate(0,560px)';
+      el.style.opacity = '0';
+    }
+    setTimeout(() => { S.idx += 1; const d = $('#deck'); if (d && currentRoute().name === 'exec' && store.mode !== 'list') renderDeck(buildFeed()); }, 250);
+  }
+  function groupOf(card) {
+    const t = Math.min(...(card.sources || [{ tier: 3 }]).map(s => s.tier || 3));
+    return t === 1 ? 'Primary sources (regulators, newsrooms)' : t === 2 ? 'Trade press' : 'Business press';
+  }
+  function onKey(e) {
+    if (currentRoute().name !== 'exec' || store.mode === 'list') return;
+    if (['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement?.tagName)) return;
+    const map = { ArrowRight: 'new', ArrowLeft: 'knew', ArrowUp: 'share', ArrowDown: 'flag' };
+    if (map[e.key] && store.onboarded) { e.preventDefault(); go(map[e.key]); }
+  }
+
+  // ---------- story so far ----------
+  function viewStory(app, r) {
+    const t = S.data.threads[r.id];
+    const card = allCards().find(c => c.id === r.params.card);
+    if (!t) { app.innerHTML = `<div class="story panel">Story not found. <a href="#/exec">Back to the brief</a></div>`; return; }
+    const ans = S.answers[r.id] || [];
+    const hasSerp = !!S.health?.keys?.SERPAPI_API_KEY;
+    app.innerHTML = `
+      <div class="story stack">
+        <button class="ghost" id="back"><i class="ti ti-arrow-left"></i>Back to the brief</button>
+        <div>
+          <div class="tiny muted">Story so far</div>
+          <h1>${esc(t.title)}</h1>
+        </div>
+        <div class="panel">
+          <h3>Background</h3>
+          <p class="small" style="margin:6px 0 0">${esc(t.background)}</p>
+        </div>
+        <div class="panel">
+          <h3>Timeline</h3>
+          <div class="timeline">
+            ${t.timeline.map((e, i) => `<div class="ev ${i === t.timeline.length - 1 ? 'now' : ''}"><div class="when">${fmtDate(e.date)}</div>${esc(e.text)} ${e.url ? `<a class="tiny" href="${esc(e.url)}" target="_blank" rel="noopener">${esc(e.source)}</a>` : `<span class="tiny muted">${esc(e.source)}</span>`}</div>`).join('')}
+          </div>
+        </div>
+        <div class="grid2">
+          <div class="panel"><h3>What's next</h3><ul class="small" style="margin:6px 0 0;padding-left:18px">${t.whatsNext.map(x => `<li>${esc(x)}</li>`).join('')}</ul></div>
+          <div class="panel"><h3>Key players</h3><div class="row" style="margin-top:6px">${t.players.map(x => `<span class="pill">${esc(x)}</span>`).join('')}</div></div>
+        </div>
+        <div class="panel">
+          <h3>Ask about this story</h3>
+          <p class="tiny muted" style="margin:4px 0 0">Answers come only from this story's sources and cite them. Interpretation is marked as analysis.</p>
+          <div class="qchips">${t.suggested.map((s, i) => `<button data-q="${i}">${esc(s.q)}</button>`).join('')}</div>
+          <form id="askForm" class="row" style="flex-wrap:nowrap">
+            <label class="sr-only" for="askInput">Your question</label>
+            <input id="askInput" type="text" maxlength="300" placeholder="Ask anything about this story">
+            <button class="primary" type="submit" aria-label="Ask"><i class="ti ti-send"></i></button>
+          </form>
+          <div id="askErr" class="tiny" style="color:var(--fix-ink);margin-top:4px"></div>
+          ${hasSerp ? `<label class="tiny row" style="margin-top:6px"><input type="checkbox" id="useWeb" style="width:auto"> Also search Google News (SerpApi)</label>` : ''}
+          <div id="answers">${ans.map(answerHTML).join('')}</div>
+          <p class="tiny muted" style="margin-top:10px">Not enough here? <a href="https://news.google.com/search?q=${encodeURIComponent(t.title)}" target="_blank" rel="noopener">Search Google News</a></p>
+        </div>
+      </div>`;
+    $('#back').addEventListener('click', () => { location.hash = '#/exec'; });
+    $$('[data-q]').forEach(b => b.addEventListener('click', () => {
+      const s = t.suggested[Number(b.dataset.q)];
+      pushAnswer(r.id, { q: s.q, a: s.a, refs: t.refs.filter(x => (s.cites || []).includes(x.n)), via: 'Prepared answer, checked before launch' });
+    }));
+    $('#askInput').addEventListener('input', () => { $('#askErr').textContent = ''; });
+    $('#askForm').addEventListener('submit', async e => {
+      e.preventDefault();
+      const q = $('#askInput').value.trim();
+      if (!q) { $('#askErr').textContent = 'Type a question first'; return; }
+      $('#askInput').value = '';
+      const pendingId = Date.now();
+      pushAnswer(r.id, { id: pendingId, q, a: 'Thinking, using this story\'s sources only...', refs: [], via: '' });
+      const res = await api('/api/ask', { method: 'POST', body: JSON.stringify({ question: q, useWeb: !!$('#useWeb')?.checked, thread: { title: t.title, background: t.background, timeline: t.timeline, facts: card?.bullets || [], cardSource: card?.sources?.[0]?.name, cardUrl: card?.sources?.[0]?.url } }) });
+      const list = S.answers[r.id]; const item = list.find(x => x.id === pendingId);
+      if (res.ok && res.data.answer) { item.a = res.data.answer; item.refs = res.data.refs || []; item.via = `Live answer from ${res.data.provider} (${res.data.model})${res.data.web ? ' with Google News results' : ''}`; }
+      else { item.a = `The AI is not available right now (${res.data?.reason || res.data?.error || 'no key'}). Try a suggested question above, or search Google News below.`; item.via = 'Fallback'; }
+      render();
+    });
+  }
+  function pushAnswer(id, a) { (S.answers[id] = S.answers[id] || []).unshift(a); render(); }
+  function answerHTML(a) {
+    return `<div class="answer"><div class="q">${esc(a.q)}</div><div>${esc(a.a).replace(/\[(\d+)\]/g, '<sup>[$1]</sup>')}</div>
+      ${a.refs?.length ? `<div class="refs">${a.refs.map(r => `[${r.n}] ${r.url ? `<a href="${esc(r.url)}" target="_blank" rel="noopener">${esc(r.name)}</a>` : esc(r.name)}`).join('<br>')}</div>` : ''}
+      ${a.via ? `<div class="tiny muted" style="margin-top:6px">${esc(a.via)}</div>` : ''}</div>`;
+  }
+
+  // ---------- comms desk ----------
+  function viewDesk(app, r) {
+    const tab = r.params.tab || 'pool';
+    const live = S.live;
+    const counts = live && !live.error && live.counts?.feedsOk > 0 ? live.counts : null;
+    const openFlags = store.flags.filter(f => f.status === 'open').length;
+    app.innerHTML = `
+      <div class="spread"><div><div class="tiny muted">Comms desk</div><h1>Today's brief, ${esc(S.data.meta.briefLabel)}</h1></div>
+      <div class="row"><span class="small muted">Sends 07:30 local per region</span></div></div>
+      <div class="grid4" style="margin-top:14px">
+        <div class="metric"><div class="label">Articles scanned (live, last 36h)</div><div class="value">${counts ? counts.articles.toLocaleString() : (S.liveLoading ? '...' : 'n/a')}</div></div>
+        <div class="metric"><div class="label">Watchlist matches, grouped</div><div class="value">${counts ? `${counts.matched} into ${counts.stories}` : (S.liveLoading ? '...' : 'n/a')}</div></div>
+        <div class="metric"><div class="label">Cards in today's pool</div><div class="value">${allCards().filter(c => ['approved', 'pending'].includes(c.status)).length}</div></div>
+        <div class="metric"><div class="label">Flags open</div><div class="value">${openFlags}</div></div>
+      </div>
+      ${!counts && !S.liveLoading ? `<div class="notice" style="margin-top:12px">Live counts appear once the site runs on Vercel, where the server can reach the news feeds. ${live?.error ? 'Last error: ' + esc(live.error) : ''}</div>` : ''}
+      <div class="subtabs" role="tablist">
+        ${[['pool', 'Today\'s pool'], ['live', 'Live lane'], ['flags', `Flags (${openFlags})`], ['report', 'Source report'], ['merged', 'Auto-merged']].map(([k, l]) => `<button role="tab" class="${tab === k ? 'on' : ''}" data-tab="${k}">${l}</button>`).join('')}
+      </div>
+      <div id="deskBody"></div>`;
+    $$('.subtabs [data-tab]').forEach(b => b.addEventListener('click', () => { location.hash = `#/desk?tab=${b.dataset.tab}`; }));
+    const body = $('#deskBody');
+    ({ pool: deskPool, live: deskLive, flags: deskFlags, report: deskReport, merged: deskMerged })[tab](body);
+  }
+
+  function deskPool(body) {
+    const cards = allCards().filter(c => c.status !== 'earlier');
+    body.innerHTML = `<div class="spread"><p class="small muted" style="margin:0">Approve, edit or kill. Executives only ever see approved cards as green.</p><button id="approveAll" class="primary"><i class="ti ti-checks"></i>Approve all proposed</button></div>
+      <div style="margin-top:10px">${cards.map(c => {
+        const st = cardStatus(c); const sc = scoreCard(c);
+        return `<div class="desk-item ${st === 'killed' ? 'killed' : ''}" data-id="${esc(c.id)}">
+          <div class="spread"><div class="row">
+            <span class="pill ${st === 'approved' ? 'ok' : st === 'pending' ? 'wait' : st === 'killed' ? 'fix' : 'old'}">${st === 'approved' ? 'Approved' : st === 'pending' ? 'Awaiting approval' : st === 'killed' ? 'Killed' : st}</span>
+            <span class="pill">Level ${esc(c.level)}</span><span class="pill">${esc(c.kind)}</span>
+            ${c.singleSource ? '<span class="pill">Single source</span>' : ''}${c.edited ? '<span class="pill">Edited</span>' : ''}
+          </div>
+          <div class="row tiny muted">Score ${sc.score}<div class="scorebar"><span style="width:${sc.score * 100}%"></span></div></div></div>
+          <div style="font-weight:600;margin-top:8px">${esc(c.headline)}</div>
+          <div class="tiny muted">${esc(c.connected || '')}</div>
+          <div class="editor" hidden></div>
+          <div class="row" style="margin-top:8px">
+            ${st !== 'approved' ? '<button class="small" data-do="approve"><i class="ti ti-check"></i>Approve</button>' : ''}
+            <button class="small" data-do="edit"><i class="ti ti-edit"></i>Edit</button>
+            ${st !== 'killed' ? '<button class="small" data-do="kill"><i class="ti ti-x"></i>Kill</button>' : '<button class="small" data-do="restore"><i class="ti ti-arrow-back-up"></i>Restore</button>'}
+            ${c.threadId ? `<a class="small" href="#/story/${esc(c.threadId)}?card=${esc(c.id)}">Story so far</a>` : ''}
+          </div></div>`;
+      }).join('')}</div>`;
+    $('#approveAll').addEventListener('click', () => { cards.forEach(c => { if (cardStatus(c) === 'pending') { store.approvals[c.id] = 'approved'; } }); save(); toast('All proposed cards approved'); render(); });
+    $$('.desk-item', body).forEach(item => {
+      const id = item.dataset.id; const card = allCards().find(c => c.id === id);
+      $$('[data-do]', item).forEach(b => b.addEventListener('click', () => {
+        const d = b.dataset.do;
+        if (d === 'approve') { store.approvals[id] = 'approved'; save(); toast('Approved. Now green in the executive feed'); render(); }
+        if (d === 'kill') { store.approvals[id] = 'killed'; save(); toast('Killed. Hidden from executives'); render(); }
+        if (d === 'restore') { delete store.approvals[id]; save(); render(); }
+        if (d === 'edit') {
+          const ed = $('.editor', item); ed.hidden = !ed.hidden;
+          if (!ed.hidden) {
+            ed.innerHTML = `<label class="tiny muted">Headline<input type="text" value="${esc(card.headline)}" data-f="h"></label><label class="tiny muted">Bullets, one per line<textarea data-f="b">${esc((card.bullets || []).join('\n'))}</textarea></label><div class="row" style="margin-top:6px"><button class="small primary" data-f="save">Save</button>${store.edits[id] ? '<button class="small" data-f="reset">Undo edits</button>' : ''}</div>`;
+            $('[data-f="save"]', ed).addEventListener('click', () => { store.edits[id] = { headline: $('[data-f="h"]', ed).value.trim(), bullets: $('[data-f="b"]', ed).value.split('\n').map(x => x.trim()).filter(Boolean) }; save(); toast('Saved. Executives see the edited card'); render(); });
+            $('[data-f="reset"]', ed)?.addEventListener('click', () => { delete store.edits[id]; save(); render(); });
+          }
+        }
+      }));
+    });
+  }
+
+  function deskLive(body) {
+    const live = S.live;
+    const stories = live && !live.error ? live.stories || [] : [];
+    const usingSnap = !stories.length;
+    const items = usingSnap ? allCards().filter(c => c.status === 'pending').map(c => ({ id: c.id, headline: c.headline, source: c.sources[0].name, url: c.sources[0].url, date: c.firstSeen, score: scoreCard(c).score, entities: (c.entities || []).map(id => (watchlist().find(w => w.id === id) || {}).name), eventType: c.eventType, singleSource: c.singleSource, sourceCount: c.sources.length, tier: 2, summary: '' })) : stories;
+    body.innerHTML = `
+      <div class="spread"><p class="small muted" style="margin:0">Top-tier sources and watchlist matches only. No AI text reaches executives until you approve a draft.</p>
+      <div class="row"><button id="refreshLive"><i class="ti ti-refresh"></i>${S.liveLoading ? 'Refreshing...' : 'Refresh live'}</button><button id="loadBatch"><i class="ti ti-download"></i>Load morning batch</button></div></div>
+      ${usingSnap ? `<div class="notice" style="margin-top:10px">Showing snapshot items. ${live?.error ? 'Live fetch failed: ' + esc(live.error) + '.' : S.liveLoading ? 'Live fetch running.' : 'No live matches yet.'} On Vercel this lane fills from ${S.sources.filter(s => s.rss).length} RSS feeds and GDELT every 15 minutes.</div>` : `<p class="tiny muted">Generated ${esc(fmtTime(live.generatedAt))}, ${live.counts.feedsOk} of ${live.counts.feedsTried} feeds answered.</p>`}
+      <div id="liveList" style="margin-top:10px">${items.map((s, i) => `
+        <div class="desk-item" data-i="${i}">
+          <div class="spread"><div class="row"><span class="pill wait">Awaiting approval</span><span class="pill">Score ${esc(s.score)}</span>${s.singleSource ? '<span class="pill">Single source</span>' : `<span class="pill">${esc(s.sourceCount)} sources</span>`}${s.translated ? `<span class="pill">${esc(s.language)}</span>` : ''}<span class="pill">${esc(s.eventType || '')}</span></div>
+          <span class="tiny muted">${esc(s.source)}</span></div>
+          <div style="font-weight:600;margin-top:8px"><a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.headline)}</a></div>
+          <div class="tiny muted">Matches: ${esc((s.entities || []).join(', '))}</div>
+          <div class="out"></div>
+          <div class="row" style="margin-top:8px"><button class="small" data-do="classify"><i class="ti ti-git-compare"></i>New or update?</button><button class="small" data-do="draft"><i class="ti ti-sparkles"></i>Draft card</button></div>
+        </div>`).join('')}</div>
+      <div id="batchOut" style="margin-top:16px"></div>`;
+    $('#refreshLive').addEventListener('click', () => { loadLive(true); render(); });
+    $('#loadBatch').addEventListener('click', loadBatch);
+    if (S.batch) renderBatch();
+    $$('#liveList .desk-item').forEach(el => {
+      const s = items[Number(el.dataset.i)]; const out = $('.out', el);
+      $('[data-do="classify"]', el).addEventListener('click', async () => {
+        out.innerHTML = '<p class="tiny muted">Comparing with known story threads...</p>';
+        const res = await api('/api/classify', { method: 'POST', body: JSON.stringify({ item: { title: s.headline, summary: s.summary } }) });
+        const d = res.data || {};
+        out.innerHTML = res.ok ? `<p class="small" style="margin:8px 0 0"><span class="pill accent">${esc(d.state || 'unknown')}</span> ${esc(d.reason || '')} ${d.threadId ? `Thread: ${esc(S.data.threads[d.threadId]?.title || d.threadId)}.` : ''} <span class="tiny muted">${d.ai ? 'AI: ' + esc(d.provider) : 'Heuristic, no AI'}</span></p>` : `<p class="tiny" style="color:var(--fix-ink)">Could not classify: ${esc(d.error || res.status)}</p>`;
+      });
+      $('[data-do="draft"]', el).addEventListener('click', async () => {
+        out.innerHTML = '<p class="tiny muted">Drafting a card...</p>';
+        const res = await api('/api/draft', { method: 'POST', body: JSON.stringify({ item: { title: s.headline, summary: s.summary, source: s.source, url: s.url, language: s.language } }) });
+        if (!res.ok) { out.innerHTML = `<p class="tiny" style="color:var(--fix-ink)">Draft failed: ${esc(res.data?.error || res.status)}</p>`; return; }
+        const d = res.data.draft;
+        out.innerHTML = `<div class="editor" style="margin-top:8px">
+          <div class="tiny muted">${res.data.ai ? `Drafted by ${esc(res.data.provider)} (${esc(res.data.model)})` : esc(d.caveat || 'Drafted without AI')}</div>
+          <label class="tiny muted">Headline<input type="text" data-f="h" value="${esc(d.headline)}"></label>
+          <label class="tiny muted">Bullets<textarea data-f="b">${esc((d.bullets || []).join('\n'))}</textarea></label>
+          <label class="tiny muted">Connected to<input type="text" data-f="c" value="${esc(d.connected || '')}"></label>
+          <div class="row" style="margin-top:6px"><button class="small primary" data-f="ok"><i class="ti ti-check"></i>Approve to deck</button></div></div>`;
+        $('[data-f="ok"]', out).addEventListener('click', () => {
+          const card = { id: 'lc-' + Date.now(), status: 'approved', live: true, seenAt: s.date ? fmtTime(s.date) : fmtTime(new Date().toISOString()), kind: d.kind || 'New', level: s.level || 3,
+            headline: $('[data-f="h"]', out).value.trim(), bullets: $('[data-f="b"]', out).value.split('\n').map(x => x.trim()).filter(Boolean), connected: $('[data-f="c"]', out).value.trim(),
+            functions: d.functions || ['CEO'], entities: [], eventType: s.eventType, sources: [{ name: s.source, url: s.url, date: s.date, tier: s.tier || 2, open: true }], singleSource: s.singleSource, firstSeen: (s.date || '').slice(0, 10) };
+          store.liveCards = [card, ...(store.liveCards || [])]; if (!s.id?.startsWith('live-')) store.approvals[s.id] = 'killed';
+          if (s.id) store.approvals[s.id] = store.approvals[s.id] || 'killed';
+          save(); toast('Approved. It is now a green card for executives'); render();
+        });
+      });
+    });
+  }
+  async function loadBatch() {
+    $('#batchOut').innerHTML = '<p class="small muted">Loading NewsData and GNews (cached for 2 hours to save free credits)...</p>';
+    const r = await api('/api/batch', {}, 30000);
+    S.batch = r.ok ? r.data : { error: r.data?.error || r.status };
+    renderBatch();
+  }
+  function renderBatch() {
+    const el = $('#batchOut'); if (!el) return;
+    const b = S.batch;
+    if (b.error) { el.innerHTML = `<div class="notice">Morning batch unavailable: ${esc(b.error)}</div>`; return; }
+    const list = (title, part, extra) => `<div class="panel" style="margin-top:10px"><div class="spread"><h3>${title}</h3><span class="tiny muted">${esc(part.note || part.reason || '')}</span></div>
+      ${part.items?.length ? part.items.map(i => `<div class="small" style="margin-top:8px"><a href="${esc(i.url)}" target="_blank" rel="noopener">${esc(i.title)}</a> <span class="tiny muted">${esc(i.source || '')}</span> ${extra ? extra(i) : ''}</div>`).join('') : `<p class="small muted">${esc(part.reason || 'No watchlist matches in this batch')}</p>`}</div>`;
+    el.innerHTML = list('NewsData.io', b.newsdata) + list('GNews (needs a second source)', b.gnews, i => i.corroborated ? `<span class="pill ok">Confirmed by ${esc(i.corroboratedBy)}</span>` : '<span class="pill old">Single source, stays in Live</span>');
+  }
+
+  function deskFlags(body) {
+    const flags = [...store.flags].reverse();
+    body.innerHTML = flags.length ? flags.map(f => `
+      <div class="desk-item" data-id="${esc(f.id)}">
+        <div class="spread"><div class="row"><span class="pill ${f.status === 'open' ? 'wait' : f.status === 'corrected' ? 'fix' : 'ok'}">${f.status === 'open' ? 'Open' : f.status === 'corrected' ? 'Correction issued' : 'Checked, correct'}</span><span class="pill">${esc(f.reason || 'No reason given')}</span><span class="pill">${esc((personas().find(p => p.id === f.persona) || {}).title || f.persona)}</span></div><span class="tiny muted">${esc(fmtTime(f.ts))}</span></div>
+        <div style="font-weight:600;margin-top:8px">${esc(f.headline)}</div>
+        ${f.status === 'open' ? `<div class="row" style="margin-top:8px"><button class="small" data-do="ok"><i class="ti ti-check"></i>Checked, it is correct</button><button class="small" data-do="fix"><i class="ti ti-alert-triangle"></i>Issue correction</button></div><div class="fixbox" hidden style="margin-top:8px"><textarea placeholder="What was wrong, and what is right"></textarea><button class="small primary" style="margin-top:6px" data-do="send">Send correction to everyone who saw it</button></div>` : ''}
+      </div>`).join('') : '<div class="panel"><h3>No flags yet</h3><p class="small muted">Open the Executive view and swipe a card down. Flags land here with the reason, if one was given.</p></div>';
+    $$('.desk-item', body).forEach(el => {
+      const f = store.flags.find(x => x.id === el.dataset.id);
+      $('[data-do="ok"]', el)?.addEventListener('click', () => { f.status = 'checked'; save(); render(); });
+      $('[data-do="fix"]', el)?.addEventListener('click', () => { $('.fixbox', el).hidden = false; });
+      $('[data-do="send"]', el)?.addEventListener('click', () => {
+        const text = $('textarea', el).value.trim(); if (!text) { toast('Write the correction first'); return; }
+        store.corrections.push({ id: Date.now(), cardId: f.cardId, headline: f.headline, text, ts: new Date().toISOString() });
+        f.status = 'corrected'; save(); toast('Correction sent. It now leads the executive feed'); render();
+      });
+    });
+  }
+
+  function deskReport(body) {
+    const base = S.data.baseline.byGroup;
+    const own = store.swipes.filter(s => ['new', 'knew'].includes(s.dir));
+    const rows = base.map(b => {
+      const mine = own.filter(s => s.group === b.group);
+      const newN = mine.filter(s => s.dir === 'new').length;
+      const total = b.n + mine.length;
+      const rate = (b.newToMe * b.n + newN) / total;
+      return { ...b, mineN: mine.length, rate };
+    });
+    const byRole = {};
+    own.forEach(s => { const k = `${s.persona}|${s.kind}`; byRole[k] = byRole[k] || { persona: s.persona, kind: s.kind, n: 0, knew: 0 }; byRole[k].n++; if (s.dir === 'knew') byRole[k].knew++; });
+    const suggestions = Object.values(byRole).filter(x => x.n >= 2 && x.knew / x.n > 0.5);
+    body.innerHTML = `
+      <div class="grid2">
+        <div class="panel"><h3>New to readers, by source group</h3><p class="tiny muted">${esc(S.data.baseline.note)}</p>
+          ${rows.map(r => `<div style="margin-top:10px"><div class="spread small"><span>${esc(r.group)}</span><b>${Math.round(r.rate * 100)}%</b></div><div class="bar"><span style="width:${r.rate * 100}%"></span></div><div class="tiny muted">${r.n} seeded + ${r.mineN} of your swipes</div></div>`).join('')}
+        </div>
+        <div class="panel"><h3>Suggested changes</h3>
+          ${suggestions.length ? suggestions.map(s => `<p class="small">The ${esc((personas().find(p => p.id === s.persona) || {}).title)} role marked "Knew it" on ${s.knew} of ${s.n} ${esc(s.kind)} cards. Consider raising the bar for ${esc(s.kind)} cards for this role.</p>`).join('') : '<p class="small muted">No changes suggested yet. When a role marks "Knew it" on more than half of one card type, a suggestion appears here. The analyst decides; nothing changes automatically.</p>'}
+          <p class="tiny muted">Main metric: share of cards that are new to the reader. Trade press and primary sources usually beat wires, which repeat what leaders already saw.</p>
+        </div>
+      </div>
+      <div class="panel" style="margin-top:14px"><h3>All swipes in this browser</h3>
+        ${store.swipes.length ? `<div class="tablewrap"><table class="t"><tr><th>Time</th><th>Role</th><th>Card</th><th>Swipe</th></tr>${[...store.swipes].reverse().slice(0, 30).map(s => `<tr><td>${esc(fmtTime(s.ts))}</td><td>${esc(s.persona)}</td><td>${esc(s.headline)}</td><td>${esc({ new: 'New to me', knew: 'Knew it', share: 'Shared', flag: 'Flagged' }[s.dir])}</td></tr>`).join('')}</table></div>` : '<p class="small muted">None yet. Swipe through the Executive view.</p>'}
+        <button class="small" id="resetDemo" style="margin-top:10px"><i class="ti ti-trash"></i>Reset this browser's demo data</button>
+      </div>`;
+    $('#resetDemo').addEventListener('click', () => { if (confirm('Clear swipes, flags, corrections, approvals and edits in this browser?')) { localStorage.removeItem(KEY); store = loadStore(); S.idx = 0; toast('Demo data reset'); render(); } });
+  }
+
+  function deskMerged(body) {
+    body.innerHTML = `<p class="small muted" style="margin-top:0">Stories the pipeline kept away from executives, and why. Nothing disappears silently.</p>` + S.data.pool.map(p => `
+      <div class="desk-item"><div class="spread"><span class="pill old">${esc(p.state)}</span><span class="tiny muted">Score ${esc(p.score)}</span></div>
+      <div style="font-weight:600;margin-top:8px">${esc(p.headline)}</div><div class="small muted">${esc(p.detail)}</div></div>`).join('');
+  }
+
+  // ---------- enterprise data ----------
+  function viewData(app, r) {
+    const tab = r.params.tab || 'watchlist';
+    app.innerHTML = `
+      <div><div class="tiny muted">Enterprise data</div><h1>Set up ${esc(S.data.company.name)} as a customer</h1>
+      <p class="small muted" style="max-width:720px">Everything that makes the brief "for us": the company profile, the watchlist, who reads what, connected systems, sources and rules. Edits save in this browser so you can test them.</p></div>
+      <div class="subtabs" role="tablist">${[['company', 'Company'], ['watchlist', 'Watchlist'], ['people', 'People and roles'], ['connect', 'Connect data'], ['sources', `Sources (${S.sources.length})`], ['rules', 'Rules']].map(([k, l]) => `<button role="tab" class="${tab === k ? 'on' : ''}" data-tab="${k}">${l}</button>`).join('')}</div>
+      <div id="dataBody"></div>`;
+    $$('.subtabs [data-tab]').forEach(b => b.addEventListener('click', () => { location.hash = `#/data?tab=${b.dataset.tab}`; }));
+    ({ company: dataCompany, watchlist: dataWatchlist, people: dataPeople, connect: dataConnect, sources: dataSources, rules: dataRules })[tab]($('#dataBody'));
+  }
+  function dataCompany(el) {
+    const c = { ...S.data.company, ...(store.company || {}) };
+    el.innerHTML = `<div class="panel grid2">
+      <label class="small">Company<input type="text" data-k="name" value="${esc(c.name)}"></label>
+      <label class="small">Headquarters<input type="text" data-k="hq" value="${esc(c.hq)}"></label>
+      <label class="small" style="grid-column:1/-1">Description<input type="text" data-k="description" value="${esc(c.description)}"></label>
+      <label class="small">Offices (comma separated)<input type="text" data-k="offices" value="${esc(c.offices.join(', '))}"></label>
+      <label class="small">Products (comma separated)<input type="text" data-k="products" value="${esc(c.products.join(', '))}"></label>
+      <div style="grid-column:1/-1" class="spread"><span class="tiny muted">In production this is drafted from the company website and confirmed by the analyst in about 15 minutes.</span><button class="primary" id="saveCo">Save</button></div></div>`;
+    $('#saveCo').addEventListener('click', () => {
+      const v = k => $(`[data-k="${k}"]`, el).value;
+      store.company = { name: v('name'), hq: v('hq'), description: v('description'), offices: v('offices').split(',').map(x => x.trim()).filter(Boolean), products: v('products').split(',').map(x => x.trim()).filter(Boolean) };
+      save(); toast('Company profile saved');
+    });
+  }
+  function dataWatchlist(el) {
+    const wl = watchlist();
+    const types = [...new Set(S.data.watchlist.map(w => w.type))];
+    el.innerHTML = `<div class="panel">
+      <div class="spread"><p class="small muted" style="margin:0">${wl.length} entities. Weight changes re-score cards in "Why this card" and on the Comms desk.</p><button class="small" id="resetWl">Reset to Media.net default</button></div>
+      <div class="tablewrap" style="margin-top:10px"><table class="t"><tr><th>Entity</th><th>Type</th><th>Also matches</th><th>Weight</th><th>Matters to</th><th></th></tr>
+      ${wl.map((w, i) => `<tr><td><b>${esc(w.name)}</b></td><td>${esc(w.type)}</td><td class="tiny muted">${esc((w.aliases || []).slice(0, 5).join(', '))}</td>
+        <td><select data-i="${i}" class="wsel" style="width:auto">${[1, 2, 3].map(n => `<option value="${n}" ${w.weight === n ? 'selected' : ''}>${['Low', 'Medium', 'High'][n - 1]}</option>`).join('')}</select></td>
+        <td class="tiny">${esc((w.functions || []).join(', '))}</td><td><button class="small ghost" data-del="${i}" aria-label="Remove ${esc(w.name)}"><i class="ti ti-trash"></i></button></td></tr>`).join('')}
+      </table></div>
+      <h3 style="margin-top:16px">Add an entity</h3>
+      <div class="grid2" style="margin-top:8px">
+        <input type="text" id="nwName" placeholder="Name, e.g. Sovrn">
+        <select id="nwType">${types.map(t => `<option>${esc(t)}</option>`).join('')}</select>
+        <input type="text" id="nwAliases" placeholder="Other names, comma separated">
+        <input type="text" id="nwFn" placeholder="Functions, e.g. Strategy, Sales">
+      </div>
+      <div id="nwErr" class="tiny" style="color:var(--fix-ink);margin-top:4px"></div>
+      <button class="primary" id="nwAdd" style="margin-top:8px"><i class="ti ti-plus"></i>Add to watchlist</button></div>`;
+    const commit = list => { store.watchlist = list; save(); render(); };
+    $$('.wsel', el).forEach(s => s.addEventListener('change', () => { const list = watchlist().map(x => ({ ...x })); list[Number(s.dataset.i)].weight = Number(s.value); store.watchlist = list; save(); toast('Weight saved'); }));
+    $$('[data-del]', el).forEach(b => b.addEventListener('click', () => { const list = [...watchlist()]; list.splice(Number(b.dataset.del), 1); commit(list); }));
+    $('#resetWl').addEventListener('click', () => { delete store.watchlist; save(); render(); });
+    $('#nwName').addEventListener('input', () => { $('#nwErr').textContent = ''; });
+    $('#nwAdd').addEventListener('click', () => {
+      const name = $('#nwName').value.trim();
+      if (!name) { $('#nwErr').textContent = 'Enter a name first'; return; }
+      commit([...watchlist(), { id: 'u-' + Date.now(), name, type: $('#nwType').value, aliases: $('#nwAliases').value.split(',').map(x => x.trim().toLowerCase()).filter(Boolean), weight: 2, functions: $('#nwFn').value.split(',').map(x => x.trim()).filter(Boolean) }]);
+      toast(`${name} added`);
+    });
+  }
+  function dataPeople(el) {
+    el.innerHTML = `<div class="panel"><p class="small muted" style="margin-top:0">Illustrative roles based on Media.net's real offices. No real names. Function tags set default filters in "More"; everyone shares the same approved core.</p>
+      <div class="tablewrap"><table class="t"><tr><th>Role</th><th>Region</th><th>Brief lands</th><th>Default filters</th><th>Deck size</th><th></th></tr>
+      ${personas().map((p, i) => `<tr><td><b>${esc(p.title)}</b></td><td>${esc(p.region)}</td><td><input type="time" value="${esc(p.time)}" data-i="${i}" class="ptime" style="width:auto"> ${esc(p.tz)}</td><td class="tiny">${esc(p.functions.join(', '))}</td><td>${p.id === 'ceo' ? rules().cap : 5}</td><td><button class="small" data-open="${p.id}">Open brief as ${esc(p.title)}</button></td></tr>`).join('')}
+      </table></div></div>`;
+    $$('.ptime', el).forEach(inp => inp.addEventListener('change', () => { const list = personas().map(x => ({ ...x })); list[Number(inp.dataset.i)].time = inp.value; store.people = list; save(); toast('Delivery time saved'); }));
+    $$('[data-open]', el).forEach(b => b.addEventListener('click', () => { store.persona = b.dataset.open; save(); S.idx = 0; location.hash = '#/exec'; }));
+  }
+  function dataConnect(el) {
+    const sampleCsv = 'name,type,weight,aliases\nSovrn,Competitor,2,sovrn\nEquativ,Competitor,1,equativ;smart adserver\nUK CMA,Regulation,2,cma;competition and markets authority';
+    el.innerHTML = `<div class="grid2">
+      <div class="panel"><div class="spread"><h3><i class="ti ti-file-upload"></i> Upload CSV</h3><span class="pill ok">Works in demo</span></div>
+        <p class="small muted">Add watchlist entities (name, type, weight, aliases) or people (title, region, time). <a href="data:text/csv;charset=utf-8,${encodeURIComponent(sampleCsv)}" download="watchlist-sample.csv">Download a sample CSV</a></p>
+        <input type="file" id="csv" accept=".csv,text/csv"><div id="csvOut" style="margin-top:8px"></div></div>
+      ${[['ti-building', 'CRM (Salesforce or HubSpot)', 'Keeps top publisher and advertiser accounts on the watchlist automatically.', 'crm'], ['ti-users', 'Staff directory (Okta or Google Workspace)', 'Brings in roles, regions and time zones for delivery and default filters.', 'dir'], ['ti-message', 'Slack or Microsoft Teams', 'Sends the top 3 cards with swipe buttons at 07:30 local time.', 'chat']].map(([ic, t, d, k]) => `
+        <div class="panel"><div class="spread"><h3><i class="ti ${ic}"></i> ${t}</h3><span class="pill">Simulated</span></div><p class="small muted">${d}</p><button class="small" data-sim="${k}">Simulate import</button><div class="simout" data-out="${k}"></div></div>`).join('')}
+    </div>
+    <p class="tiny muted" style="margin-top:12px">Deliberately not connected: internal documents and email. The privacy risk outweighs the value for a news brief.</p>`;
+    $('#csv').addEventListener('change', async e => {
+      const f = e.target.files[0]; if (!f) return;
+      const text = await f.text();
+      const lines = text.split(/\r?\n/).filter(Boolean);
+      const head = lines[0].toLowerCase().split(',').map(x => x.trim());
+      const rows = lines.slice(1).map(l => l.split(',').map(x => x.trim()));
+      const isPeople = head.includes('title') || head.includes('region');
+      const out = $('#csvOut');
+      out.innerHTML = `<p class="small">${rows.length} rows read as <b>${isPeople ? 'people' : 'watchlist entities'}</b>.</p><div class="tablewrap"><table class="t">${[head, ...rows.slice(0, 6)].map((r, i) => `<tr>${r.map(c => i ? `<td>${esc(c)}</td>` : `<th>${esc(c)}</th>`).join('')}</tr>`).join('')}</table></div><button class="small primary" id="csvAdd" style="margin-top:8px">Add ${rows.length} rows</button>`;
+      $('#csvAdd').addEventListener('click', () => {
+        const idx = k => head.indexOf(k);
+        if (isPeople) {
+          const add = rows.map((r, i) => ({ id: 'p-' + Date.now() + i, title: r[idx('title')] || 'New role', region: r[idx('region')] || '', tz: '', time: r[idx('time')] || '07:30', functions: ['CEO'], cap: 5 }));
+          store.people = [...personas(), ...add];
+        } else {
+          const add = rows.map((r, i) => ({ id: 'u-' + Date.now() + i, name: r[idx('name')] || r[0], type: r[idx('type')] || 'Competitor', weight: Number(r[idx('weight')]) || 2, aliases: (r[idx('aliases')] || '').split(';').map(x => x.trim().toLowerCase()).filter(Boolean), functions: ['Strategy'] }));
+          store.watchlist = [...watchlist(), ...add];
+        }
+        save(); toast(`${rows.length} rows added`); out.innerHTML = `<p class="small">Added. See the ${isPeople ? 'People and roles' : 'Watchlist'} tab.</p>`;
+      });
+    });
+    $$('[data-sim]', el).forEach(b => b.addEventListener('click', () => {
+      const k = b.dataset.sim; const out = $(`[data-out="${k}"]`, el);
+      if (k === 'crm') out.innerHTML = '<p class="small">Would import top accounts by revenue, for example 50 publisher groups and 20 advertisers, each as a watchlist entity tagged Sales or Partnerships. Sample only; no real account data is used in this demo.</p>';
+      if (k === 'dir') out.innerHTML = `<p class="small">Would import ${personas().length} leadership roles with region and time zone. See People and roles.</p>`;
+      if (k === 'chat') out.innerHTML = '<table class="t small"><tr><th>Channel</th><th>Roles</th><th>Time</th></tr><tr><td>#leadership-brief</td><td>CEO, CFO, Strategy</td><td>07:30 GST</td></tr><tr><td>#product-brief</td><td>CTO, VP Product</td><td>07:30 IST</td></tr><tr><td>#revenue-brief</td><td>CRO, Partnerships</td><td>07:30 ET and PT</td></tr></table>';
+    }));
+  }
+  function dataSources(el, filter = 'All', q = '') {
+    const groups = ['All', ...new Set(S.sources.map(s => s.group))];
+    const list = S.sources.filter(s => (filter === 'All' || s.group === filter) && (!q || s.name.toLowerCase().includes(q.toLowerCase())));
+    const on = S.sources.filter(s => !store.sourcesOff[s.name]).length;
+    el.innerHTML = `<div class="panel">
+      <div class="spread"><p class="small muted" style="margin:0">${on} of ${S.sources.length} sources on. ${S.sources.filter(s => s.rss).length} have RSS feeds the live lane reads; the rest are covered through GDELT site searches.</p></div>
+      <div class="row" style="margin-top:10px"><select id="sg" style="width:auto">${groups.map(g => `<option ${g === filter ? 'selected' : ''}>${esc(g)}</option>`).join('')}</select><input type="text" id="sq" placeholder="Search sources" value="${esc(q)}" style="max-width:240px"></div>
+      <div class="tablewrap" style="margin-top:10px"><table class="t"><tr><th>On</th><th>Source</th><th>Tier</th><th>Group</th><th>Region</th><th>Access</th></tr>
+      ${list.map(s => `<tr><td><input type="checkbox" data-src="${esc(s.name)}" ${store.sourcesOff[s.name] ? '' : 'checked'} style="width:auto" aria-label="${esc(s.name)} on"></td><td><b>${esc(s.name)}</b>${s.paywall ? ' <span class="pill">Paywalled</span>' : ''}</td><td>${s.tier}</td><td class="small">${esc(s.group)}</td><td class="small">${esc(s.region)}</td><td class="small">${s.rss ? 'RSS' : 'GDELT or API'}</td></tr>`).join('')}
+      </table></div></div>
+      <div class="panel" style="margin-top:14px"><h3>Candidate queue</h3><p class="small muted">Outlets that keep appearing in GDELT for watchlist entities. Never added automatically.</p>
+        <table class="t"><tr><th>Outlet</th><th>Seen for</th><th>Appearances (30 days)</th><th></th></tr>
+        <tr><td>Sample regional trade site (Hindi)</td><td>DPDP Act</td><td>6</td><td><button class="small">Approve</button> <button class="small">Reject</button></td></tr>
+        <tr><td>Sample ad tech newsletter</td><td>Criteo, PubMatic</td><td>4</td><td><button class="small">Approve</button> <button class="small">Reject</button></td></tr></table></div>`;
+    $('#sg').addEventListener('change', e => dataSources(el, e.target.value, $('#sq').value));
+    $('#sq').addEventListener('input', e => { const v = e.target.value; clearTimeout(S.sqT); S.sqT = setTimeout(() => { dataSources(el, $('#sg').value, v); const i = $('#sq'); i.focus(); i.setSelectionRange(v.length, v.length); }, 250); });
+    $$('[data-src]', el).forEach(c => c.addEventListener('change', () => { if (c.checked) delete store.sourcesOff[c.dataset.src]; else store.sourcesOff[c.dataset.src] = true; save(); }));
+  }
+  function dataRules(el) {
+    const r = rules();
+    el.innerHTML = `<div class="grid2">
+      <div class="panel stack"><h3>Deck</h3>
+        <label class="small">CEO deck size (3 to 8)<input type="number" min="3" max="8" step="1" id="rCap" value="${r.cap}" style="max-width:120px"></label>
+        <div id="rCapErr" class="tiny" style="color:var(--fix-ink)"></div>
+        <label class="small">Flag bar stays open (seconds)<input type="number" min="3" max="10" step="1" id="rFlag" value="${r.flagSeconds}" style="max-width:120px"></label>
+        <div class="small"><span class="pill old"><i class="ti ti-lock"></i>Locked</span> Swipes never reorder anyone's feed</div>
+        <div class="small"><span class="pill old"><i class="ti ti-lock"></i>Locked</span> A quiet day can be 2 cards plus "Nothing else material today"</div>
+      </div>
+      <div class="panel stack"><h3>Live lane</h3>
+        <div class="small"><span class="pill old"><i class="ti ti-lock"></i>Locked</span> Watchlist match required</div>
+        <div class="small"><span class="pill old"><i class="ti ti-lock"></i>Locked</span> No AI text until a human approves</div>
+        <label class="small">Highest source tier allowed<select id="rTier" style="max-width:160px">${[1, 2, 3].map(n => `<option value="${n}" ${r.liveTierMax === n ? 'selected' : ''}>Tier ${n}</option>`).join('')}</select></label>
+        <h3>Protected categories</h3><p class="tiny muted" style="margin:0">Always alert the on-call analyst. Feedback can never hide them.</p>
+        ${[['protectedBadPress', 'Bad press naming Media.net'], ['protectedRegulatory', 'Regulatory action'], ['protectedPartner', 'Partner contract or policy changes']].map(([k, l]) => `<label class="small row"><input type="checkbox" data-r="${k}" ${r[k] ? 'checked' : ''} style="width:auto"> ${l}</label>`).join('')}
+      </div></div>
+      <button class="primary" id="saveRules" style="margin-top:12px">Save rules</button>`;
+    $('#rCap').addEventListener('input', () => { $('#rCapErr').textContent = ''; });
+    $('#saveRules').addEventListener('click', () => {
+      const cap = Number($('#rCap').value);
+      if (!(cap >= 3 && cap <= 8)) { $('#rCapErr').textContent = 'Enter a number from 3 to 8'; return; }
+      const next = { ...r, cap, flagSeconds: Math.min(10, Math.max(3, Number($('#rFlag').value) || 5)), liveTierMax: Number($('#rTier').value) };
+      $$('[data-r]', el).forEach(c => { next[c.dataset.r] = c.checked; });
+      store.rules = next; save(); toast('Rules saved');
+    });
+  }
+
+  // ---------- developer ----------
+  function viewDev(app) {
+    const h = S.health;
+    const live = S.live;
+    const endpoints = [
+      ['GET', '/api/health', 'Which keys are present, AI provider and model', null],
+      ['GET', '/api/live', 'RSS + GDELT, matched, grouped and scored (cached 15 min)', null],
+      ['GET', '/api/batch', 'NewsData + GNews morning batch (cached 2 hours)', null],
+      ['GET', '/api/search?q=Criteo%20AppLovin', 'SerpApi Google News lookup for "Learn more"', null],
+      ['POST', '/api/ask', 'Story Q&A, grounded and cited', { question: 'What happens next?', thread: { title: 'Criteo and the AppLovin offer', background: S.data.threads['t-criteo'].background, timeline: S.data.threads['t-criteo'].timeline } }],
+      ['POST', '/api/draft', 'Draft a card from a live item', { item: { title: 'Magnite agrees to acquire Yospace from RTL Deutschland', summary: 'Yospace adds dynamic ad insertion to Magnite\'s CTV offering. Deal expected to close in early January.', source: 'Digiday' } }],
+      ['POST', '/api/classify', 'New, update, repeat or pattern?', { item: { title: 'Criteo shareholders back move to the US ahead of AppLovin offer', summary: '' } }],
+    ];
+    app.innerHTML = `
+      <div><div class="tiny muted">Developer</div><h1>How Daybreak works</h1>
+      <p class="small muted" style="max-width:760px">Static front end plus seven serverless functions on Vercel. No database: the snapshot lives in the repo, live data is cached at the edge, and demo state (swipes, flags, approvals) stays in the browser.</p></div>
+      <div class="panel" style="margin-top:14px"><h3>Pipeline</h3>
+        <div class="flow" style="margin-top:10px">
+          <div class="step"><span class="n">1</span><b>Collect</b>${S.sources.filter(s => s.rss).length} RSS feeds, GDELT (65 languages), NewsData, GNews</div>
+          <div class="step"><span class="n">2</span><b>Group</b>Same event, any outlet, becomes one story. Counts only merge, never score</div>
+          <div class="step"><span class="n">3</span><b>Select</b>Watchlist x event type x source strength, plus exclusivity bonus</div>
+          <div class="step"><span class="n">4</span><b>Write</b>Factual card, every line traceable; "why it matters" is a factual link</div>
+          <div class="step"><span class="n">5</span><b>Approve and learn</b>Analyst approves; swipes feed a weekly source report</div>
+        </div>
+        ${live && !live.error && live.counts?.feedsOk > 0 ? `<p class="small" style="margin-top:10px">Last live run: ${live.counts.articles} articles from ${live.counts.feedsOk} of ${live.counts.feedsTried} feeds, ${live.counts.matched} matched the watchlist, grouped into ${live.counts.stories} stories.</p>` : `<p class="small muted" style="margin-top:10px">${S.liveLoading ? 'Live run in progress...' : 'Live run not available here: ' + esc(live?.error || (live ? 'no feeds answered (the preview cannot reach news sites; Vercel can)' : 'not loaded'))}</p>`}
+      </div>
+      <div class="grid2" style="margin-top:14px">
+        <div class="panel"><h3>Environment</h3>
+          ${h ? `<table class="t small" style="margin-top:8px">${Object.entries(h.keys).map(([k, v]) => `<tr><td><code>${k}</code></td><td>${v ? '<span class="pill ok">Set</span>' : '<span class="pill old">Missing</span>'}</td></tr>`).join('')}<tr><td>AI provider</td><td>${esc(h.ai.provider)} (${esc(h.ai.model)}) ${h.ai.ready ? '<span class="pill ok">Ready</span>' : '<span class="pill wait">Fallbacks active</span>'}</td></tr></table>` : '<p class="small muted">Health check not reachable (static preview). On Vercel this shows which keys are set.</p>'}
+          <p class="tiny muted">Switch AI provider with <code>AI_PROVIDER</code> = gemini, anthropic or openai. Every AI feature has a no-AI fallback.</p>
+        </div>
+        <div class="panel"><h3>Story states</h3>
+          <table class="t small" style="margin-top:8px"><tr><th>State</th><th>Rule</th><th>What the card says</th></tr>
+          <tr><td>New</td><td>First seen, or quiet 30+ days</td><td>Full card</td></tr>
+          <tr><td>Update</td><td>Active this week, new facts today</td><td>Previously, then new since then</td></tr>
+          <tr><td>Repeat</td><td>Active, no new facts</td><td>No card; thread notes the coverage</td></tr>
+          <tr><td>Pattern</td><td>3+ separate events of one type, same entity, 30 days</td><td>"3rd in a month"</td></tr>
+          <tr><td>Resurfaced</td><td>Quiet 8 to 30 days, then new facts</td><td>"Back after 2 weeks"</td></tr></table>
+        </div>
+      </div>
+      <div class="panel" style="margin-top:14px"><h3>Scoring, live from this browser's watchlist</h3>
+        <p class="small muted" style="margin:4px 0 0">score = min(1, watchlist x event x source + exclusivity). Change weights under Enterprise data and these numbers move.</p>
+        <div class="tablewrap" style="margin-top:8px"><table class="t"><tr><th>Card</th><th>Level</th><th>Watchlist</th><th>Event</th><th>Source</th><th>Exclusivity</th><th>Score</th></tr>
+        ${allCards().map(c => { const s = scoreCard(c); return `<tr><td style="min-width:220px">${esc(c.headline)}</td><td>${c.level}</td><td>${s.entity}</td><td>${s.event}</td><td>${s.source}</td><td>${s.exclusivity}</td><td><b>${s.score}</b></td></tr>`; }).join('')}</table></div>
+      </div>
+      <div class="panel" style="margin-top:14px"><h3>API, try it</h3>
+        ${endpoints.map(([m, p, d, b], i) => `<div style="margin-top:12px"><div class="spread"><div><code>${m} ${esc(p.split('?')[0])}</code> <span class="small muted">${esc(d)}</span></div><button class="small" data-run="${i}"><i class="ti ti-player-play"></i>Run</button></div><pre class="json" id="out${i}" hidden></pre></div>`).join('')}
+      </div>
+      <div class="grid2" style="margin-top:14px">
+        <div class="panel"><h3>Data model</h3><table class="t small" style="margin-top:8px">
+          <tr><td><b>Article</b></td><td>link, source, tier, language, time, text where licensed</td></tr>
+          <tr><td><b>Story</b></td><td>articles about one event, grouped within 48 hours</td></tr>
+          <tr><td><b>Thread</b></td><td>stories linked over weeks by entity and topic</td></tr>
+          <tr><td><b>Fact</b></td><td>one claim, its source line, date first seen</td></tr>
+          <tr><td><b>Card</b></td><td>published version, approver, edits</td></tr>
+          <tr><td><b>Signal</b></td><td>swipe or flag, role, time</td></tr></table></div>
+        <div class="panel"><h3>Storage tiers</h3><table class="t small" style="margin-top:8px">
+          <tr><td><b>0 to 7 days</b></td><td>full text, embeddings, everything</td></tr>
+          <tr><td><b>8 to 30 days</b></td><td>stories, facts, links; full text dropped</td></tr>
+          <tr><td><b>30+ days</b></td><td>thread timeline, facts and links only</td></tr></table>
+          <p class="tiny muted">Run locally: <code>npm run dev</code>. Repo: <a href="https://github.com/swarnendu111/medianet-brief" target="_blank" rel="noopener">github.com/swarnendu111/medianet-brief</a></p></div>
+      </div>`;
+    $$('[data-run]').forEach(b => b.addEventListener('click', async () => {
+      const [m, p, , body] = endpoints[Number(b.dataset.run)];
+      const out = $(`#out${b.dataset.run}`); out.hidden = false; out.textContent = 'Running...';
+      const r = await api(p, m === 'POST' ? { method: 'POST', body: JSON.stringify(body) } : {}, 30000);
+      const d = r.data; if (d?.stories) d.stories = d.stories.slice(0, 3); if (d?.feeds) d.feeds = d.feeds.slice(0, 8);
+      out.textContent = `HTTP ${r.status}\n` + JSON.stringify(d, null, 2);
+    }));
+  }
+
+  // ---------- home ----------
+  function viewHome(app) {
+    const h = S.health;
+    const url = location.origin + '/#/exec';
+    app.innerHTML = `
+      <section class="hero">
+        <div class="stack">
+          <span class="pill accent">APM case study prototype, configured for Media.net</span>
+          <h1>1,000+ articles a day, down to the five things a leader must know</h1>
+          <p class="lead">Daybreak groups duplicate coverage, keeps only what touches Media.net's watchlist, and lets the Comms desk approve short, traceable cards. Executives swipe through them on the way to their first meeting. A "Story so far" view sits one tap behind every card.</p>
+          <div class="row"><a href="#/exec"><button class="primary"><i class="ti ti-device-mobile"></i>Open the executive brief</button></a><a href="#/desk"><button>Open the Comms desk</button></a></div>
+          <p class="tiny muted">${esc(S.data.meta.note)}</p>
+        </div>
+        <div class="qrbox"><div id="qr" aria-label="QR code to open the brief on a phone"></div>
+          <div><h3>Try it on your phone</h3><p class="small muted">Scan, then in Safari tap Share, then Add to Home Screen. It opens like an app.</p>
+          <div class="row tiny">${h ? `<span class="pill ${h.ai.ready ? 'ok' : 'wait'}">AI ${h.ai.ready ? 'ready' : 'fallbacks on'}</span><span class="pill">${h.feeds} live feeds</span>` : '<span class="pill">Static preview</span>'}</div></div></div>
+      </section>
+      <h2 style="margin-top:28px">Four interfaces, one product</h2>
+      <div class="grid2" style="margin-top:12px">
+        <a class="persona-tile" href="#/exec"><div class="ico"><i class="ti ti-device-mobile"></i></div><h3>Executive</h3><p class="small muted">The mobile brief. Green approved, yellow awaiting, grey earlier.</p><ol><li>Switch "Viewing as" between CEO and CTO and watch the deck change</li><li>Swipe right, left, up; swipe one card down to flag it</li><li>Tap "Story so far" on the Criteo card and ask a question</li></ol></a>
+        <a class="persona-tile" href="#/desk"><div class="ico"><i class="ti ti-checklist"></i></div><h3>Comms desk</h3><p class="small muted">The analyst's 10-minute morning: approve, edit, correct.</p><ol><li>Open Flags and issue a correction for the card you flagged</li><li>Go back to Executive: the correction now leads the feed</li><li>In Live lane, run "Draft card" and approve it to the deck</li></ol></a>
+        <a class="persona-tile" href="#/data"><div class="ico"><i class="ti ti-database"></i></div><h3>Enterprise data</h3><p class="small muted">What makes the brief "for us": watchlist, people, sources, rules.</p><ol><li>Raise or lower a watchlist weight</li><li>Upload the sample CSV under Connect data</li><li>Change the CEO deck size under Rules</li></ol></a>
+        <a class="persona-tile" href="#/dev"><div class="ico"><i class="ti ti-code"></i></div><h3>Developer</h3><p class="small muted">Pipeline, scoring, story states, data model and live API calls.</p><ol><li>Check which keys are set</li><li>Run /api/live and /api/ask</li><li>See every card's score broken into parts</li></ol></a>
+      </div>
+      <div class="panel" style="margin-top:20px"><h3>Three-minute demo script</h3>
+        <ol class="small" style="margin:8px 0 0;padding-left:18px">
+          <li>Executive, as CEO: swipe the first two cards, flag the third (pick "Maybe wrong" or skip the reason).</li>
+          <li>Tap "Story so far" on the Criteo card, tap a suggested question, then type your own.</li>
+          <li>Comms desk, Flags: issue a correction. Back on Executive, it leads the feed in red.</li>
+          <li>Comms desk, Live lane: run "New or update?" and "Draft card", approve it, see it turn green for executives.</li>
+          <li>Enterprise data: lower Criteo's weight to Low, then open "Why this card" on the Criteo card.</li>
+        </ol></div>`;
+    const draw = () => { if (window.QRCode) { $('#qr').innerHTML = ''; new window.QRCode($('#qr'), { text: url, width: 128, height: 128, colorDark: '#14213d', colorLight: '#ffffff' }); } else setTimeout(draw, 300); };
+    draw();
+  }
+
+  boot().catch(e => { $('#app').innerHTML = `<div class="panel">Could not load the brief: ${esc(e.message)}</div>`; });
+})();

@@ -1,0 +1,12 @@
+{
+  "name": "medianet-brief",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Daybreak: a leadership news brief prototype configured for Media.net (APM case study).",
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "dev": "node scripts/dev-server.mjs",
+    "gen": "node scripts/gen-config.mjs"
+  }
+}
