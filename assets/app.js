@@ -50,6 +50,10 @@
   async function boot() {
     const [snap, src] = await Promise.all([fetch('/data/snapshot.json').then(r => r.json()), fetch('/data/sources.json').then(r => r.json())]);
     S.data = snap; S.sources = src;
+    // Self-heal if an older cached index.html is served alongside this script.
+    if (!$('#demo')) { const a = document.createElement('aside'); a.id = 'demo'; a.setAttribute('aria-label', 'Demo controls'); document.body.prepend(a); }
+    if (!$('#demoFab')) { const b = document.createElement('button'); b.id = 'demoFab'; b.type = 'button'; b.innerHTML = '<i class="ti ti-adjustments" aria-hidden="true"></i><span>Demo</span>'; document.body.appendChild(b); }
+    $('.topbar')?.remove();
     const wantOpen = store.panel ? store.panel === 'open' : innerWidth >= 1100;
     document.body.classList.toggle('panel-open', wantOpen);
     $('#demoFab').addEventListener('click', () => setPanel(true));
